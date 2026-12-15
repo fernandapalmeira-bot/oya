@@ -1,4 +1,4 @@
-# Metas 2027: como colocar no ar
+# Oyá: metas de ano novo
 
 Este app roda de graça no GitHub Pages, com login e dados no Firebase, um serviço do Google. São quatro arquivos:
 
@@ -35,7 +35,7 @@ Essas chaves podem ficar públicas: o que protege os dados são as regras do pas
 1. No GitHub, crie um repositório novo, **público**, chamado `metas-2027`.
 2. Toque em **Add file > Upload files** e envie `index.html`, `app.js` e `config.js`. Não envie o `firestore.rules`, porque ele tem o seu e-mail.
 3. Abra **Settings > Pages**. Em **Branch**, escolha `main` e a pasta `/ (root)`, e toque em **Save**.
-4. Em um ou dois minutos, o endereço aparece no topo da página, algo como `https://SEU-USUARIO.github.io/metas-2027/`.
+4. Em um ou dois minutos, o endereço aparece no topo da página, algo como `https://SEU-USUARIO.github.io/oya/`.
 
 ## 5. Liberar o endereço no Firebase
 

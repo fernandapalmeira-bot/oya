@@ -13,7 +13,9 @@ const corArea=a=>COR_AREA[a]||COR_AREA.Outra;
 const CORES=['var(--mar)','var(--dende)','var(--fita)','var(--sol)','var(--folha)'];
 const STATUS={andamento:['Em andamento','s-info'],cumprida:['✓ Cumprida','s-feito'],parte:['Em parte','s-parte'],nao:['✕ Não cumprida','s-nao']};
 const VIS={privada:'Só eu',algumas:'Algumas pessoas',grupo:'O grupo'};
-const ANO=2027;
+const anoDasMetas=()=>{const d=new Date();return d.getMonth()===11?d.getFullYear()+1:d.getFullYear()};
+const ANO=anoDasMetas();
+const anoDe=g=>+g.ano||2027;
 const iso=x=>x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0');
 const hoje=()=>iso(new Date());
 const dt=d=>{const [y,m,dd]=d.split('-').map(Number);return new Date(y,m-1,dd)};
@@ -43,7 +45,7 @@ const SEMENTE={apelido:'Duda',nome:'Maria Eduarda Crusoé',metas:[
   {titulo:'Responder mensagens',area:'Relações',porque:'Principalmente dos pais e da avó.'}]};
 
 /* ---------- estado ---------- */
-const S={fase:'carregando',user:null,email:'',admin:false,convidado:null,perfil:null,tab:'minhas',
+const S={ano:ANO,fase:'carregando',user:null,email:'',admin:false,convidado:null,perfil:null,tab:'minhas',
   minhas:[],grupo:[],comigo:[],perfis:{},pendente:null,arquivo:[],convites:[],pendentes:[],
   aberta:null,mes:{},dia:{},diaDraft:{},ckDraft:{},novo:false,form:null,editando:null,confirma:null,erro:null,ok:null,
   login:{modo:'entrar',email:'',senha:'',msg:''},boas:lerLS('m27-boas','1')==='1',aviso:lerLS('m27-aviso','1')==='1',adm:{}};
@@ -65,8 +67,8 @@ function render(){
 function vTopo(){
   const tabs=S.fase==='app'?[['minhas','Minhas metas'],['mural','Mural do grupo'],['anos','Ano a ano'],...(S.admin?[['adm','Administração']]:[])]:[];
   return `<div class="fitas" aria-hidden="true"><i style="flex:3;background:var(--mar)"></i><i style="flex:1.4;background:var(--borda)"></i><i style="flex:2;background:var(--dende)"></i><i style="flex:1;background:var(--sol)"></i><i style="flex:2.4;background:var(--folha)"></i></div>
-  <header><div class="row"><p class="rot sp" style="margin:0">Nossa tradição</p>${S.user?`<span class="meta">${esc(S.perfil?.apelido||S.email)}</span><button class="leve" id="b-sair" style="min-height:32px">Sair</button>`:''}</div>
-  <h1 style="margin-top:6px">Metas 2027</h1><p class="lead">As metas do ano de cada um, pra acompanhar no seu ritmo, sem cobrança. Em dezembro, a gente confere junto o que cada um viveu e compara com os anos anteriores.</p>
+  <header data-ano="${S.ano}"><div class="row"><p class="rot sp" style="margin:0">Nossa tradição</p>${S.user?`<span class="meta">${esc(S.perfil?.apelido||S.email)}</span><button class="leve" id="b-sair" style="min-height:32px">Sair</button>`:''}</div>
+  <h1 style="margin-top:6px">Oyá</h1><p class="rot" style="margin:4px 0 0;color:var(--suave)">Metas de ano novo</p><p class="lead">As metas do ano de cada um, pra acompanhar no seu ritmo, sem cobrança. Em dezembro, a gente confere junto o que cada um viveu e compara com os anos anteriores.</p>
   ${tabs.length?`<nav class="tabs" role="tablist">${tabs.map(([k,t])=>`<button role="tab" data-tab="${k}" aria-selected="${S.tab===k}">${t}</button>`).join('')}</nav>`:''}</header>`}
 function vCorpo(){
   if(!configurado)return `<div class="card vazio"><p class="big">Falta conectar o Firebase.</p><p class="meta">Cole as chaves do seu projeto no arquivo config.js, como explica o passo a passo.</p></div>`;
@@ -87,15 +89,20 @@ function vLogin(){const L=S.login,criar=L.modo==='criar';
   ${L.msg?`<p class="meta" style="margin:0;color:var(--fita-t)">${esc(L.msg)}</p>`:''}
   <div class="row"><button class="leve" id="b-modo">${criar?'Já tenho conta':'Primeira vez? Criar conta com e-mail'}</button>${criar?'':'<button class="leve" id="b-esqueci">Esqueci a senha</button>'}</div></div>`}
 
+/* ---------- anos ---------- */
+function vAnosChips(lista){const anos=[...new Set([ANO,...lista.map(anoDe)])].sort((a,b)=>b-a);
+  if(anos.length<2)return '';
+  return `<div class="row" role="group" aria-label="Ano" style="gap:6px">${anos.map(y=>`<button class="chip" data-ano="${y}" aria-pressed="${S.ano===y}">${y}</button>`).join('')}</div>`}
+
 /* ---------- minhas metas ---------- */
 function vMinhas(){
-  const gs=[...S.minhas].sort(porData);let h='<div class="stack">';
+  const gs=S.minhas.filter(g=>anoDe(g)===S.ano).sort(porData);let h='<div class="stack">'+vAnosChips(S.minhas);
   if(S.boas)h+=`<div class="card stack" style="border-color:var(--mar)"><div><p class="rot">Boas-vindas</p><h2 style="margin:0 0 6px">Pra acompanhar, não pra cobrar</h2><p style="margin:0">Aqui você guarda as metas do ano e vai marcando o caminho, no seu ritmo. Em dezembro, o grupo se junta pra ver o que cada um viveu.</p></div>
     <ol class="passos" style="margin:0"><li><strong>Escreva suas metas</strong> e escolha quem vê cada uma: só você, algumas pessoas ou o grupo.</li><li><strong>Marque no calendário</strong> os dias em que fizer algo pela meta. Se quiser, escreva o que fez.</li><li><strong>Veja o mural</strong> com as metas que o pessoal abriu pra você.</li></ol><div><button id="b-boas">Entendi</button></div></div>`;
   if(S.aviso)h+=`<div class="aviso stack" style="background:var(--sol-c)"><div><p class="rot" style="color:var(--dende-t)">Antes de escrever</p><p style="margin:0">Evite colocar aqui <strong>diagnósticos, dinheiro, senhas</strong> ou qualquer coisa que você não contaria a um amigo próximo.</p></div>
     <ul class="passos" style="margin:0;font-size:15px;line-height:1.55"><li>Só você edita as suas metas. Ninguém mais consegue mudar o que é seu.</li><li>“Só eu” fica visível só pra você, e “Algumas pessoas”, só pra quem você escolher.</li><li>Os dados ficam no Firebase, um serviço do Google. Quem administra o projeto consegue, tecnicamente, abrir o banco de dados pelo painel, então ele é pra um grupo de confiança.</li></ul><div><button id="b-aviso">Entendi</button></div></div>`;
   if(S.pendente?.metas?.length)h+=`<div class="card destaque quente stack"><div><p class="rot" style="color:var(--dende-t)">Metas anotadas pra você</p><h3>Quem organiza anotou ${S.pendente.metas.length} meta${S.pendente.metas.length>1?'s':''} sua${S.pendente.metas.length>1?'s':''}</h3></div><ul class="ck">${S.pendente.metas.map(g=>`<li><strong>${esc(g.titulo)}</strong>${g.porque?`<br><span class="meta">${esc(g.porque)}</span>`:''}</li>`).join('')}</ul><p class="meta" style="margin:0">Elas entram como “Só eu”. Depois você muda o que quiser.</p><div><button class="pri" id="b-importa">Trazer pras minhas metas</button></div></div>`;
-  if(!gs.length&&!S.novo)h+=`<div class="card vazio"><p class="rot">Comece por aqui</p><p class="big">Qual é a primeira meta do seu ${ANO}?</p><p class="meta" style="max-width:52ch">Pode ser grande ou pequena.</p><div style="height:12px"></div><button class="pri" id="b-novo">Escrever minha primeira meta</button></div>`;
+  if(!gs.length&&!S.novo)h+=`<div class="card vazio"><p class="rot">Comece por aqui</p><p class="big">Qual é a primeira meta do seu ${S.ano}?</p><p class="meta" style="max-width:52ch">Pode ser grande ou pequena.</p><div style="height:12px"></div><button class="pri" id="b-novo">Escrever minha primeira meta</button></div>`;
   h+=gs.map(vGoal).join('');
   if(S.novo)h+=vForm();else if(gs.length)h+=`<div><button class="pri" id="b-novo">+ Nova meta</button></div>`;
   const cnt=v=>gs.filter(g=>g.vis===v).length;
@@ -146,11 +153,11 @@ function vEdit(g){return `<div class="stack" style="margin-top:12px"><div><label
 const nomeUid=u=>S.perfis[u]?.apelido||'Alguém';
 function visiveis(){const m=new Map();for(const g of [...S.grupo,...S.comigo])m.set(g.id,g);for(const g of S.minhas)if(g.vis!=='privada')m.set(g.id,g);return [...m.values()]}
 function vMural(){
-  const gs=visiveis();if(!gs.length)return `<div class="card vazio"><p class="rot">Mural do grupo</p><p class="big">Nenhuma meta aberta ainda.</p><p class="meta">Quando alguém abrir uma meta pro grupo, ou escolher você pra ver, ela aparece aqui.</p></div>`;
+  const todas=visiveis(),gs=todas.filter(g=>anoDe(g)===S.ano);if(!gs.length)return vAnosChips(todas)+`<div class="card vazio"><p class="rot">Mural do grupo · ${S.ano}</p><p class="big">Nenhuma meta aberta ainda.</p><p class="meta">Quando alguém abrir uma meta pro grupo, ou escolher você pra ver, ela aparece aqui.</p></div>`;
   const por={};for(const g of gs)(por[g.dono]=por[g.dono]||[]).push(g);
   const feed=gs.flatMap(g=>(g.checkins||[]).slice(0,5).map(c=>({g,c}))).sort((a,b)=>b.c.d.localeCompare(a.c.d)).slice(0,12);
   const areas=[...new Set(gs.map(g=>g.area))];
-  return `<div class="stack">${areas.length>1?`<div class="legareas">${AREAS.filter(a=>areas.includes(a)).map(a=>`<span class="area" style="--cor:${corArea(a)}">${esc(a)}</span>`).join('')}</div>`:''}<div class="cols"><div class="stack">
+  return `<div class="stack">${vAnosChips(todas)}${areas.length>1?`<div class="legareas">${AREAS.filter(a=>areas.includes(a)).map(a=>`<span class="area" style="--cor:${corArea(a)}">${esc(a)}</span>`).join('')}</div>`:''}<div class="cols"><div class="stack">
     ${Object.entries(por).sort(([a],[b])=>(b===S.user.uid)-(a===S.user.uid)).map(([u,ms])=>`<article class="card pessoa"><div class="row" style="margin-bottom:6px"><span class="av" style="background:${corDe(u)}">${esc(ini(nomeUid(u)))}</span><h3 class="sp">${esc(nomeUid(u))}${u===S.user.uid?' <span class="meta">(você)</span>':''}</h3><span class="meta">${ms.length} meta${ms.length>1?'s':''}</span></div>
       ${ms.sort(porData).map(g=>{const k='m:'+g.id,ab=S.aberta===k,st=STATUS[g.status||'andamento'];return `<div class="gl goal" style="--cor:${corArea(g.area)}"><button class="top" data-abre="${esc(k)}" aria-expanded="${ab}" style="padding:8px 4px"><span class="row"><strong class="sp">${esc(g.titulo)}</strong>${g.vis==='algumas'?`<span class="selo s-parte">${u===S.user.uid?'Algumas pessoas':'Pra poucos'}</span>`:''}<span class="selo ${st[1]}">${st[0]}</span></span>
         <span class="row"><span class="bar" aria-hidden="true"><i style="width:${g.progresso||0}%"></i></span><span class="num">${g.progresso||0}%</span></span><span class="meta"><span class="area">${esc(g.area)}</span> ${g.recorrente?ritmo(g.porSemana||1)+' · ':''}${(g.checkins||[]).length} dia(s) marcado(s)</span></button>${ab?`<div style="padding:0 4px 12px">${g.porque?`<p class="meta" style="margin:0">${esc(g.porque)}</p>`:''}${vCal(g,false)}</div>`:''}</div>`}).join('')}</article>`).join('')}
@@ -164,9 +171,10 @@ const resumo=ms=>`${conta(ms,'cumprida')} de ${ms.length} cumprida${conta(ms,'cu
 function vAnos(){
   const P={},add=(key,nome,ano,ms)=>{if(!ms.length)return;const p=P[key]=P[key]||{nome,anos:{}};p.anos[ano]=(p.anos[ano]||[]).concat(ms)};
   const chave=(u,p)=>p?.eh?'e:'+p.eh:'u:'+u;const meuKey=chave(S.user.uid,S.perfil);
-  add(meuKey,S.perfil?.apelido||'Você',ANO,S.minhas);
+  const porAno=ms=>{const o={};for(const g of ms)(o[anoDe(g)]=o[anoDe(g)]||[]).push(g);return o};
+  for(const [y,ms] of Object.entries(porAno(S.minhas)))add(meuKey,S.perfil?.apelido||'Você',y,ms);
   const outros={};for(const g of visiveis())if(g.dono!==S.user.uid)(outros[g.dono]=outros[g.dono]||[]).push(g);
-  for(const [u,ms] of Object.entries(outros))add(chave(u,S.perfis[u]),nomeUid(u),ANO,ms);
+  for(const [u,ms] of Object.entries(outros))for(const [y,gy] of Object.entries(porAno(ms)))add(chave(u,S.perfis[u]),nomeUid(u),y,gy);
   for(const a of S.arquivo)add(a.eh?'e:'+a.eh:'n:'+a.nome,a.nome,a.ano,(a.metas||[]).map((g,i)=>({...g,arq:a.id,i})));
   const ps=Object.values(P);if(!ps.length)return `<div class="card vazio"><p class="rot">Ano a ano</p><p class="big">O comparativo aparece aqui.</p></div>`;
   const anos=[...new Set(ps.flatMap(p=>Object.keys(p.anos)))].sort();
@@ -195,7 +203,7 @@ function vAdm(){const A=S.adm;
 /* ---------- ações ---------- */
 function acha(id){return S.minhas.find(g=>g.id===id)}
 async function salvaMeta(id,patch){const g=acha(id);if(!g)return;Object.assign(g,patch);render();try{await updateDoc(metaRef(id),{...patch,atualizada:Date.now()})}catch(e){falha(e)}}
-function metaNova(m,extra){return {dono:S.user.uid,titulo:String(m.titulo||'').slice(0,120),porque:String(m.porque||'').slice(0,500),area:AREAS.includes(m.area)?m.area:'Outra',recorrente:!!m.recorrente,porSemana:m.recorrente?(+m.porSemana||1):0,vis:'privada',leitores:[],progresso:0,status:'andamento',checkins:[],ano:ANO,criada:Date.now(),atualizada:Date.now(),...extra}}
+function metaNova(m,extra){return {dono:S.user.uid,titulo:String(m.titulo||'').slice(0,120),porque:String(m.porque||'').slice(0,500),area:AREAS.includes(m.area)?m.area:'Outra',recorrente:!!m.recorrente,porSemana:m.recorrente?(+m.porSemana||1):0,vis:'privada',leitores:[],progresso:0,status:'andamento',checkins:[],ano:S.ano,criada:Date.now(),atualizada:Date.now(),...extra}}
 const linhasMetas=t=>t.split('\n').map(l=>l.trim()).filter(Boolean).slice(0,30).map(l=>{const [a,...b]=l.split('|');return {titulo:a.trim(),porque:b.join('|').trim(),area:'Outra'}});
 
 root.addEventListener('input',e=>{const t=e.target,id=t.id||'';
@@ -228,6 +236,7 @@ root.addEventListener('submit',async e=>{e.preventDefault();const f=e.target;
 root.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
   try{
   if(d.tab){S.tab=d.tab;render()}
+  else if(d.ano){S.ano=+d.ano;S.aberta=null;render()}
   else if(b.id==='x-erro'){S.erro=null;render()}else if(b.id==='x-ok'){S.ok=null;render()}
   else if(b.id==='b-google'){S.login.msg='';try{await signInWithPopup(auth,new GoogleAuthProvider())}catch(err){if(err.code!=='auth/popup-closed-by-user'){S.login.msg='Não deu certo entrar com Google. Tente de novo.';render()}}}
   else if(b.id==='b-modo'){S.login.modo=S.login.modo==='criar'?'entrar':'criar';S.login.msg='';render()}
