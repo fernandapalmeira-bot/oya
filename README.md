@@ -56,8 +56,8 @@ Essas chaves podem ficar públicas: o que protege os dados são as regras do pas
 
 - Só entra quem está na lista de convidados.
 - Contas com e-mail e senha precisam confirmar o e-mail antes de entrar.
-- Depois de enviada, a meta fica travada, com a data de inclusão. A dona muda só quem vê, a situação, o acompanhamento e as subtarefas.
-- Pra mudar ou apagar uma meta, a pessoa toca em **Pedir ajuste**. O pedido aparece na sua Administração, e você aplica ou responde. Você vê só o que está no pedido.
+- Cada meta guarda a data de inclusão. A dona pode ajustar a meta quando quiser, e o app guarda a versão original e cada ajuste, com as datas. Quem vê a meta também vê o histórico.
+- Pra apagar uma meta, a pessoa toca em **Pedir pra apagar**. O pedido aparece na sua Administração, e você apaga ou responde.
 - Subtarefas, progresso, calendário e contador ficam num registro que só a dona lê, mesmo quando a meta está aberta pro grupo.
 - Ninguém consegue mexer no app, porque o código fica no seu GitHub.
 - "Só eu" fica visível só pra dona da meta, "Algumas pessoas" só pras pessoas escolhidas e "O grupo" pra todos os convidados.

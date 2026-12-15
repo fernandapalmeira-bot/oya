@@ -141,8 +141,8 @@ function vMinhas(){
   if(S.boas)h+=`<div class="card stack" style="border-color:var(--mar)"><div><p class="rot">Boas-vindas</p><h2 style="margin:0 0 6px">Pra acompanhar, não pra cobrar</h2><p style="margin:0">Aqui você guarda as metas do ano e, se quiser, vai marcando o caminho. No final do ano, quem quiser se junta pra ver o que cada um viveu ou aproveita o momento de introspecção pra refletir sobre o ano que passou e o ano que virá.</p></div>
     <ol class="passos" style="margin:0"><li><strong>Escreva suas metas</strong> e escolha quem vê cada uma: só você, algumas pessoas ou o grupo.</li><li><strong>Ao incluir uma meta</strong>, escolha se você quer que o app te ajude nesse caminho.</li><li><strong>Veja o mural</strong> com as metas que o pessoal abriu pra você e não esqueça de apoiar os outros.</li></ol><div><button id="b-boas">Entendi</button></div></div>`;
   if(S.aviso)h+=`<div class="aviso stack" style="background:var(--sol-c)"><div><p class="rot" style="color:var(--dende-t)">Antes de escrever</p><p style="margin:0">Evite colocar aqui <strong>diagnósticos, dinheiro, senhas</strong> ou qualquer coisa que você não contaria a um amigo próximo.</p></div>
-    <ul class="passos" style="margin:0;font-size:15px;line-height:1.55"><li><strong>Revise antes de enviar.</strong> Depois de enviada, a meta fica registrada do jeito que foi escrita, com a data de inclusão. Se precisar mudar ou apagar, você pede um ajuste a quem organiza.</li><li>As subtarefas, a situação e quem vê continuam com você, e você muda quando quiser.</li><li>“Só eu” fica visível só pra você, e “Algumas pessoas”, só pra quem você escolher.</li><li>Os dados ficam no Firebase, um serviço do Google.</li></ul><div><button id="b-aviso">Entendi</button></div></div>`;
-  if(S.pendente?.metas?.length)h+=`<div class="card destaque quente stack"><div><p class="rot" style="color:var(--dende-t)">Metas anotadas pra você</p><h3>Quem organiza anotou ${S.pendente.metas.length} meta${S.pendente.metas.length>1?'s':''} sua${S.pendente.metas.length>1?'s':''}</h3></div><ul class="ck">${S.pendente.metas.map(g=>`<li><strong>${esc(g.titulo)}</strong>${g.porque?`<br><span class="meta">${esc(g.porque)}</span>`:''}</li>`).join('')}</ul><p class="meta" style="margin:0">Confira antes de trazer: elas entram como “Só eu” e, depois de trazidas, ficam registradas como estão. Se alguma estiver errada, peça a correção a quem organiza antes de trazer.</p><div><button class="pri" id="b-importa">Trazer pras minhas metas</button></div></div>`;
+    <ul class="passos" style="margin:0;font-size:15px;line-height:1.55"><li><strong>Revise antes de enviar.</strong> Dá pra ajustar a meta depois, mas o app guarda a versão original e cada ajuste, com as datas. Quem vê a meta também vê o histórico.</li><li>As subtarefas, a situação e quem vê você muda quando quiser, sem histórico. Pra apagar uma meta, você pede a quem organiza.</li><li>“Só eu” fica visível só pra você, e “Algumas pessoas”, só pra quem você escolher.</li><li>Os dados ficam no Firebase, um serviço do Google.</li></ul><div><button id="b-aviso">Entendi</button></div></div>`;
+  if(S.pendente?.metas?.length)h+=`<div class="card destaque quente stack"><div><p class="rot" style="color:var(--dende-t)">Metas anotadas pra você</p><h3>Quem organiza anotou ${S.pendente.metas.length} meta${S.pendente.metas.length>1?'s':''} sua${S.pendente.metas.length>1?'s':''}</h3></div><ul class="ck">${S.pendente.metas.map(g=>`<li><strong>${esc(g.titulo)}</strong>${g.porque?`<br><span class="meta">${esc(g.porque)}</span>`:''}</li>`).join('')}</ul><p class="meta" style="margin:0">Elas entram como “Só eu”, com a data de hoje. Se alguma estiver errada, você ajusta depois, e o app guarda a versão original.</p><div><button class="pri" id="b-importa">Trazer pras minhas metas</button></div></div>`;
   const podeNova=S.ano===ANO;
   if(!gs.length&&!S.novo)h+=podeNova?`<div class="card vazio"><p class="rot">Comece por aqui</p><p class="big">Qual é a primeira meta do seu ${S.ano}?</p><p class="meta" style="max-width:52ch">Pode ser grande ou pequena. Dá pra incluir metas novas ao longo do ano, e cada uma guarda a data em que entrou.</p><div style="height:12px"></div><button class="pri" id="b-novo">Escrever minha primeira meta</button></div>`:`<div class="card vazio"><p class="big">Nenhuma meta sua em ${S.ano}.</p></div>`;
   h+=gs.map(vGoal).join('');
@@ -161,6 +161,7 @@ function vGoal(g){
 function vDet(g){const id=g.id,t=tipoDe(g),usaCal=['uma','frequencia','deixar'].includes(t);
   let h=`<div class="det"><p class="meta" style="margin:0">${esc(resumoTipo(g))} · incluída em ${esc(quando(g.criada))}${g.ajustada?` · ajustada em ${esc(quando(g.ajustada))}`:''}</p>`;
   if(g.porque)h+=`<p style="margin:8px 0 0"><strong>Detalhes:</strong> ${esc(g.porque)}</p>`;
+  h+=vHist(g);
   if(t!=='etapas'&&!acomp(g))h+=`<section><p style="margin:0">Você escolheu não acompanhar essa meta pelo app. Ela fica aqui pra você revisar no fim do ano.</p><div style="margin-top:10px"><button class="leve" data-acomp="${esc(id)}|1">Quero que o app me ajude nessa meta</button></div></section>`;
   if(t==='quantidade'&&acomp(g))h+=`<section><h2>Contador</h2><div class="row"><button class="leve" data-conta="${esc(id)}|-1" aria-label="Tirar um" ${(g.conta||0)<=0?'disabled':''}>−1</button><span class="big" style="min-width:8ch;text-align:center"><strong>${g.conta||0}</strong> de ${g.alvo||'?'}${g.unid?' '+esc(g.unid):''}</span><button class="quente" data-conta="${esc(id)}|1">+1</button></div>${(g.conta||0)>=(g.alvo||1)?'<p class="destaque" style="margin:12px 0 0;padding:10px 14px">Você chegou ao número. Se quiser, marque a situação como atingida.</p>':''}<div style="margin-top:10px"><button class="leve" data-acomp="${esc(id)}|0">Parar de acompanhar essa meta</button></div></section>`;
   if(usaCal&&acomp(g)){const deixar=t==='deixar';
@@ -179,16 +180,22 @@ function vSubs(g){const id=g.id,s=g.subtarefas||[],et=tipoDe(g)==='etapas';
   return `<section><h2>${et?'Etapas':'Subtarefas'}</h2><p class="meta" style="margin:-4px 0 10px">${et?'Os passos até chegar lá. O progresso acompanha as etapas feitas.':'Seu planejamento pra essa meta.'} Você muda quando quiser. <strong>Só você vê ${et?'as etapas':'as subtarefas'}, mesmo quando a meta está aberta pro grupo ou pra algumas pessoas.</strong></p>
     ${s.length?`<ul class="ck subs" style="list-style:none;padding:0;margin:0 0 10px">${s.map(x=>`<li class="row" style="gap:8px;margin-bottom:6px"><input type="checkbox" data-subf="${esc(id)}|${esc(x.id)}" ${x.f?'checked':''} aria-label="Feita" style="width:22px;min-height:22px;accent-color:var(--mar-t)"><input id="sx-${esc(id)}-${esc(x.id)}" data-subt="${esc(id)}|${esc(x.id)}" value="${esc(x.t)}" maxlength="140" aria-label="Texto" style="flex:1 1 160px${x.f?';text-decoration:line-through;color:var(--suave)':''}"><button class="leve" data-subx="${esc(id)}|${esc(x.id)}" aria-label="Tirar ${esc(x.t)}" style="min-height:40px;padding:0 10px">×</button></li>`).join('')}</ul>`:''}
     <div class="row"><input id="sb-${esc(id)}" maxlength="140" placeholder="${et?'Nova etapa':'Nova subtarefa'}" value="${esc(S.subDraft[id]||'')}" style="flex:1 1 200px"><button data-subadd="${esc(id)}">Adicionar</button></div></section>`}
+/* histórico: a versão original e cada ajuste, com as datas */
+const VKEYS=['titulo','porque','area','tipo','alvo','unid','prazo','freq','vezes'];
+const versao=(c,em,nota)=>{const v={em};for(const k of VKEYS)v[k]=c[k]??'';if(nota)v.nota=nota;return v};
+const versoesDe=g=>Array.isArray(g.versoes)&&g.versoes.length?g.versoes:[versao(campos(deMeta(g)),g.criada||Date.now())];
+function vHist(g){const vs=g.versoes||[];if(vs.length<2)return '';
+  return `<details style="margin-top:10px"><summary>Histórico da meta · ${vs.length} versões</summary><ol class="ck" style="margin:8px 0 0">${vs.map((v,i)=>`<li><span class="meta">${i===0?'Original':'Ajuste '+i} · ${esc(quando(v.em))}${i===vs.length-1?' · versão atual':''}</span><br><strong>${esc(v.titulo)}</strong>${v.porque?`<br><span class="meta">${esc(v.porque)}</span>`:''}<br><span class="meta">${esc(v.area)} · ${esc(resumoTipo(v))}</span>${v.nota?`<br><span class="meta">Por que mudou: ${esc(v.nota)}</span>`:''}</li>`).join('')}</ol></details>`}
 function vAjuste(g){const id=g.id,pd=S.meusPed[id],P=S.ped?.id===id?S.ped:null;
   if(pd&&!P){
-    if(pd.estado==='recusado')return `<div class="destaque stack" style="padding:12px 16px"><p style="margin:0">Quem organiza não fez esse ${pd.acao==='apagar'?'pedido pra apagar':'ajuste'}.${pd.resposta?` Recado: “${esc(pd.resposta)}”`:''}</p><div><button class="leve" data-pedok="${esc(id)}">Ok</button></div></div>`;
-    return `<div class="destaque stack" style="padding:12px 16px"><p style="margin:0">Você pediu ${pd.acao==='apagar'?'pra apagar essa meta':'um ajuste nessa meta'}. Agora é com quem organiza.</p><div><button class="leve" data-pedcancela="${esc(id)}">Cancelar o pedido</button></div></div>`}
-  if(!P)return `<div class="row"><button class="leve" data-pede="${esc(id)}|ajuste">${S.admin?'Ajustar a meta':'Pedir ajuste'}</button><span class="sp"></span><button class="leve" data-pede="${esc(id)}|apagar" style="color:var(--fita-t)">${S.admin?'Apagar':'Pedir pra apagar'}</button></div>`;
-  if(P.acao==='apagar')return `<div class="stack"><h3 style="margin:0">${S.admin?'Apagar essa meta?':'Pedir pra apagar'}</h3>${S.admin?'<p style="margin:0">A meta, o calendário e as subtarefas somem de vez.</p>':`<div data-fk="ped"><label for="pm-m">Por quê? (opcional)</label><textarea id="pm-m" data-f="m" maxlength="300">${esc(P.f.m||'')}</textarea></div>`}
+    if(pd.estado==='recusado')return `<div class="destaque stack" style="padding:12px 16px"><p style="margin:0">Quem organiza não apagou essa meta.${pd.resposta?` Recado: “${esc(pd.resposta)}”`:''}</p><div><button class="leve" data-pedok="${esc(id)}">Ok</button></div></div>`;
+    return `<div class="destaque stack" style="padding:12px 16px"><p style="margin:0">Você pediu pra apagar essa meta. Agora é com quem organiza.</p><div><button class="leve" data-pedcancela="${esc(id)}">Cancelar o pedido</button></div></div>`}
+  if(!P)return `<div class="row"><button class="leve" data-pede="${esc(id)}|ajuste">Ajustar a meta</button><span class="sp"></span><button class="leve" data-pede="${esc(id)}|apagar" style="color:var(--fita-t)">${S.admin?'Apagar':'Pedir pra apagar'}</button></div>`;
+  if(P.acao==='apagar')return `<div class="stack"><h3 style="margin:0">${S.admin?'Apagar essa meta?':'Pedir pra apagar'}</h3>${S.admin?'<p style="margin:0">A meta, o histórico, o calendário e as subtarefas somem de vez.</p>':`<p class="meta" style="margin:0">Apagar tira a meta e o histórico dela, por isso passa por quem organiza. Se for só mudar, use “Ajustar a meta”.</p><div data-fk="ped"><label for="pm-m">Por quê? (opcional)</label><textarea id="pm-m" data-f="m" maxlength="300">${esc(P.f.m||'')}</textarea></div>`}
     <div class="row"><button class="quente" data-pedenv="${esc(id)}">${S.admin?'Sim, apagar':'Enviar pedido'}</button><button class="leve" data-pedfecha>Cancelar</button></div></div>`;
-  return `<div class="stack" data-fk="ped"><h3 style="margin:0">${S.admin?'Ajustar a meta':'Pedir ajuste'}</h3><p class="meta" style="margin:0">${S.admin?'Você é quem organiza, então o ajuste vale na hora.':'Escreva como a meta deve ficar. Quem organiza vê só o que está neste pedido e aprova.'}</p>
-    ${vCampos('ped',P.f)}${S.admin?'':`<div><label for="pm-m">Por quê? (opcional)</label><textarea id="pm-m" data-f="m" maxlength="300">${esc(P.f.m||'')}</textarea></div>`}
-    <div class="row"><button class="pri" data-pedenv="${esc(id)}">${S.admin?'Salvar ajuste':'Enviar pedido'}</button><button class="leve" data-pedfecha>Cancelar</button></div></div>`}
+  return `<div class="stack" data-fk="ped"><h3 style="margin:0">Ajustar a meta</h3><p class="meta" style="margin:0">O app guarda a versão de antes e esta nova, com as datas. Quem vê a meta também vê o histórico.</p>
+    ${vCampos('ped',P.f)}<div><label for="pm-m">Por que mudou? (opcional)</label><textarea id="pm-m" data-f="m" maxlength="300">${esc(P.f.m||'')}</textarea></div>
+    <div class="row"><button class="pri" data-pedenv="${esc(id)}">Salvar ajuste</button><button class="leve" data-pedfecha>Cancelar</button></div></div>`}
 function tog(k,v,leit){return `<div class="toggle" role="group" aria-label="Quem vê">${Object.entries(VIS).map(([c,t])=>`<button type="button" class="${c==='privada'?'priv':c==='algumas'?'alg':''}" data-vis="${esc(k)}|${c}" aria-pressed="${v===c}">${t}</button>`).join('')}</div>${v==='algumas'?escolhe(k,leit||[]):''}`}
 function escolhe(k,leit){const ps=Object.entries(S.perfis).filter(([u])=>u!==S.user.uid);
   if(!ps.length)return '<p class="meta" style="margin-top:10px">Ainda não tem ninguém pra escolher. Aparece aqui quem já entrou no app.</p>';
@@ -225,7 +232,7 @@ function vRevisa(){const f=S.form,c=campos(f),lin=(r,v)=>v?`<tr><td class="meta"
   const quem=f.vis==='algumas'?'Algumas pessoas: '+((f.leitores||[]).map(nomeUid).join(', ')||'ninguém escolhido ainda'):VIS[f.vis];
   return `<div class="card stack" style="border-color:var(--dende)"><div><p class="rot" style="color:var(--dende-t)">Confira antes de enviar</p><h2 style="margin:0">${esc(c.titulo)}</h2></div>
   <table class="tbl"><tbody>${lin('Detalhes',c.porque)}${lin('Área',c.area)}${lin('Tipo',resumoTipo(c))}${tipoDe(c)==='etapas'?'':lin('Ajuda',f.acomp!==false?'Com acompanhamento do app':'Sem acompanhamento')}${lin('Quem vê',quem)}</tbody></table>
-  <p class="aviso" style="background:var(--sol-c);margin:0"><strong>Depois de enviada, a meta não pode mais ser mudada.</strong> Se precisar, você pede um ajuste a quem organiza. As subtarefas, a situação e quem vê continuam com você.</p>
+  <p class="aviso" style="background:var(--sol-c);margin:0"><strong>Esta vira a versão original da meta.</strong> Se mudar depois, o app guarda a original e cada ajuste, com as datas, e quem vê a meta também vê o histórico. As subtarefas, a situação e quem vê você muda quando quiser.</p>
   <div class="row"><button class="pri" id="b-envia">Enviar meta</button><button class="leve" id="b-volta">Voltar e ajustar</button></div></div>`}
 
 /* ---------- mural ---------- */
@@ -240,7 +247,7 @@ function vMural(){
     ${Object.entries(por).sort(([a],[b])=>(b===S.user.uid)-(a===S.user.uid)).map(([u,ms])=>`<article class="card pessoa"><div class="row" style="margin-bottom:6px"><span class="av" style="background:${corDe(u)}">${esc(ini(nomeUid(u)))}</span><h3 class="sp">${esc(nomeUid(u))}${u===S.user.uid?' <span class="meta">(você)</span>':''}</h3><span class="meta">${ms.length} meta${ms.length>1?'s':''}</span></div>
       ${ms.sort(porData).map(g=>{const k='m:'+g.id,ab=S.aberta===k,st=STATUS[stDe(g)];return `<div class="gl goal" style="--cor:${corArea(g.area)}"><button class="top" data-abre="${esc(k)}" aria-expanded="${ab}" style="padding:8px 4px"><span class="row"><strong class="sp">${esc(g.titulo)}</strong>${g.vis==='algumas'?`<span class="selo s-parte">${u===S.user.uid?'Algumas pessoas':'Pra poucos'}</span>`:''}<span class="selo ${st[1]}">${st[0]}</span></span>
         <span class="meta"><span class="area">${esc(g.area)}</span></span></button>
-        <div class="row" style="padding:0 4px 8px">${u===S.user.uid?'':`<button class="cheer" data-apoia="${esc(g.id)}" aria-pressed="${(g.torcida||[]).includes(S.user.uid)}" style="min-height:38px;padding:6px 14px">${(g.torcida||[]).includes(S.user.uid)?'Você está apoiando':'Apoiar'}</button>`}</div>${ab?`<div style="padding:0 4px 12px">${g.porque?`<p class="meta" style="margin:0 0 4px">${esc(g.porque)}</p>`:''}<p class="meta" style="margin:0">Incluída em ${esc(quando(g.criada))}</p></div>`:''}</div>`}).join('')}</article>`).join('')}
+        <div class="row" style="padding:0 4px 8px">${u===S.user.uid?'':`<button class="cheer" data-apoia="${esc(g.id)}" aria-pressed="${(g.torcida||[]).includes(S.user.uid)}" style="min-height:38px;padding:6px 14px">${(g.torcida||[]).includes(S.user.uid)?'Você está apoiando':'Apoiar'}</button>`}</div>${ab?`<div style="padding:0 4px 12px">${g.porque?`<p class="meta" style="margin:0 0 4px">${esc(g.porque)}</p>`:''}<p class="meta" style="margin:0">Incluída em ${esc(quando(g.criada))}${g.ajustada?` · ajustada em ${esc(quando(g.ajustada))}`:''}</p>${vHist(g)}</div>`:''}</div>`}).join('')}</article>`).join('')}
   </div></div></div>`}
 
 /* ---------- ano a ano ---------- */
@@ -263,10 +270,10 @@ function vAnos(){
     ${ps.map(p=>`<article class="card"><div class="row"><span class="av" style="background:${corDe(p.nome)}">${esc(ini(p.nome))}</span><h3 class="sp">${esc(p.nome)}</h3></div>${Object.keys(p.anos).sort().map(y=>`<div class="ano"><strong>${y}</strong>${pilha(p.anos[y])}<span class="meta">${resumo(p.anos[y])}</span></div><details><summary>Ver as metas de ${y}</summary><ul class="ck">${p.anos[y].map(g=>`<li class="row"><span class="sp">${esc(g.titulo)}</span>${g.arq&&S.admin?`<select data-arq="${esc(g.arq)}|${g.i}" aria-label="Situação" style="width:auto;min-height:40px;padding:6px 10px">${Object.entries(STATUS).map(([k,v])=>`<option value="${k}"${(g.status||'andamento')===k?' selected':''}>${v[0].replace(/^[✓✕] /,'')}</option>`).join('')}</select>`:`<span class="selo ${STATUS[stDe(g)][1]}">${STATUS[stDe(g)][0]}</span>`}</li>`).join('')}</ul></details>`).join('')}</article>`).join('')}</div>`}
 
 /* ---------- administração ---------- */
-const pedAbertos=()=>S.pedidos.filter(p=>p.estado!=='recusado').sort((a,b)=>(a.em||0)-(b.em||0));
+const pedAbertos=()=>S.pedidos.filter(p=>p.estado!=='recusado'&&p.acao==='apagar').sort((a,b)=>(a.em||0)-(b.em||0));
 function vPedidos(){const ps=pedAbertos();
   const camposPed=[['Meta',g=>g.titulo],['Detalhes',g=>g.porque],['Área',g=>g.area],['Tipo',g=>resumoTipo(g)]];
-  return `<div class="card stack"${ps.length?' style="border-color:var(--dende)"':''}><div><p class="rot">Pedidos de ajuste</p><h2 style="margin:0">${ps.length?`${ps.length} pedido${ps.length>1?'s':''} esperando você`:'Nenhum pedido agora'}</h2><p class="meta" style="margin:6px 0 0">Você vê só o que a pessoa mandou no pedido. As metas “Só eu” continuam fechadas pra você.</p></div>
+  return `<div class="card stack"${ps.length?' style="border-color:var(--dende)"':''}><div><p class="rot">Pedidos pra apagar</p><h2 style="margin:0">${ps.length?`${ps.length} pedido${ps.length>1?'s':''} esperando você`:'Nenhum pedido agora'}</h2><p class="meta" style="margin:6px 0 0">Ajustes a pessoa faz sozinha, com histórico. Apagar passa por você. Você vê só o que está no pedido, e as metas “Só eu” continuam fechadas pra você.</p></div>
   ${ps.map(p=>{const a=p.antes||{},n=p.novo||{};
     const difs=p.acao==='apagar'?'':camposPed.map(([r,f])=>{const x=f(a)||'',y=f(n)||'';return x===y?'':`<tr><td class="meta" style="vertical-align:top;width:9ch">${r}</td><td><s style="color:var(--suave)">${esc(x)||'(vazio)'}</s><br>${esc(y)||'(vazio)'}</td></tr>`}).join('');
     return `<div class="destaque stack" style="padding:14px 16px"><p style="margin:0"><strong>${esc(nomeUid(p.dono))}</strong> pede pra ${p.acao==='apagar'?'<strong>apagar</strong>':'ajustar'} a meta “${esc(a.titulo)}” · ${esc(quando(p.em))}</p>
@@ -300,7 +307,7 @@ async function salvaMeta(id,patch){const g=acha(id);if(!g)return;Object.assign(g
   if(Object.keys(pv).length)S.privs[id]={...(S.privs[id]||{}),...pv};render();
   try{if(Object.keys(pv).length)await setDoc(privRef(id),{dono:S.user.uid,...pv},{merge:true});
     if(Object.keys(mn).length)await updateDoc(metaRef(id),{...mn,atualizada:Date.now()})}catch(e){falha(e)}}
-function metaNova(c,extra){const agora=Date.now();return {dono:S.user.uid,...c,vis:'privada',leitores:[],status:'nao_iniciada',torcida:[],acompanhar:true,ano:S.ano,criada:agora,atualizada:agora,...extra}}
+function metaNova(c,extra){const agora=extra?.criada||Date.now();return {dono:S.user.uid,...c,versoes:[versao(c,agora)],vis:'privada',leitores:[],status:'nao_iniciada',torcida:[],acompanhar:true,ano:S.ano,criada:agora,atualizada:agora,...extra}}
 const deAnotada=m=>campos({t:m.titulo,p:m.porque,a:m.area,tipo:m.tipo||(m.recorrente?'frequencia':'uma'),freq:m.freq||'semana',vezes:m.vezes||m.porSemana||1,alvo:m.alvo,unid:m.unid,prazo:m.prazo});
 const linhasMetas=t=>t.split('\n').map(l=>l.trim()).filter(Boolean).slice(0,30).map(l=>{const [a,...b]=l.split('|');return {titulo:a.trim(),porque:b.join('|').trim(),area:'Outra'}});
 const novoForm=()=>({a:AREAS[0],tipo:'uma',freq:'semana',vezes:1,acomp:true,vis:'privada',leitores:[]});
@@ -380,23 +387,24 @@ root.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b
     if(!g||(g.checkins||[]).some(c=>c.d===dd)){S.dia[k]=S.dia[k]===dd?null:dd;render()}else{S.dia[k]=dd;salvaMeta(k,{checkins:ordCk([{d:dd,t:''},...(g.checkins||[])])})}}
   else if(d.nota){const [k,dd]=par(d.nota),g=acha(k);if(!g)return;const t=(S.diaDraft[k]??'').trim().slice(0,200);S.diaDraft[k]=undefined;salvaMeta(k,{checkins:ordCk([{d:dd,t},...(g.checkins||[]).filter(c=>c.d!==dd)])})}
   else if(d.desmarca){const [k,dd]=par(d.desmarca),g=acha(k);if(!g)return;S.dia[k]=null;salvaMeta(k,{checkins:(g.checkins||[]).filter(c=>c.d!==dd)})}
-  /* pedir ajuste: a dona pede, quem organiza aplica */
+  /* ajustar: a própria dona muda, e o app guarda a versão de antes. Apagar passa por quem organiza. */
   else if(d.pede){const [k,acao]=par(d.pede),g=acha(k);if(!g)return;S.ped={id:k,acao,f:{...deMeta(g),m:''}};render();if(acao==='ajuste')$('#ped-t')?.focus()}
   else if(d.pedfecha!==undefined){S.ped=null;render()}
   else if(d.pedenv){const k=d.pedenv,g=acha(k),P=S.ped;if(!g||!P||P.id!==k)return;
-    const antes=campos(deMeta(g)),novo=P.acao==='ajuste'?campos(P.f):null;
-    if(novo&&!novo.titulo){S.erro='A meta não pode ficar sem texto.';render();return}
-    if(novo&&JSON.stringify(novo)===JSON.stringify(antes)){S.erro='Nada mudou ainda. Mude o que precisa e envie de novo.';render();return}
-    if(S.admin){S.ped=null;
-      if(P.acao==='apagar'){S.base=S.base.filter(x=>x.id!==k);junta();S.aberta=null;S.ok='Meta apagada.';render();const bt=writeBatch(db);bt.delete(privRef(k));bt.delete(metaRef(k));await bt.commit()}
-      else{S.ok='Meta ajustada.';render();await updateDoc(metaRef(k),{...novo,atualizada:Date.now(),ajustada:Date.now()})}}
+    if(P.acao==='ajuste'){const antes=campos(deMeta(g)),novo=campos(P.f);
+      if(!novo.titulo){S.erro='A meta não pode ficar sem texto.';render();return}
+      if(novo.tipo==='quantidade'&&!(parseInt(P.f.alvo)>0)){S.erro='Escreva quanto, em número.';render();return}
+      if(JSON.stringify(novo)===JSON.stringify(antes)){S.erro='Nada mudou ainda.';render();return}
+      const agora=Date.now(),versoes=[...versoesDe(g),versao(novo,agora,String(P.f.m||'').trim().slice(0,300))];
+      S.ped=null;S.ok='Meta ajustada. A versão de antes ficou no histórico.';render();
+      await updateDoc(metaRef(k),{...novo,versoes,atualizada:agora,ajustada:agora})}
+    else if(S.admin){S.ped=null;S.base=S.base.filter(x=>x.id!==k);junta();S.aberta=null;S.ok='Meta apagada.';render();const bt=writeBatch(db);bt.delete(privRef(k));bt.delete(metaRef(k));bt.delete(pedRef(k));await bt.commit()}
     else{S.ped=null;S.ok='Pedido enviado pra quem organiza.';render();
-      await setDoc(pedRef(k),{dono:S.user.uid,meta:k,acao:P.acao,antes,novo,motivo:String(P.f.m||'').trim().slice(0,300),em:Date.now(),estado:'aberto',resposta:''})}}
+      await setDoc(pedRef(k),{dono:S.user.uid,meta:k,acao:'apagar',antes:campos(deMeta(g)),novo:null,motivo:String(P.f.m||'').trim().slice(0,300),em:Date.now(),estado:'aberto',resposta:''})}}
   else if(d.pedcancela||d.pedok){await deleteDoc(pedRef(d.pedcancela||d.pedok))}
   else if(d.pedapl){const p=S.pedidos.find(x=>x.id===d.pedapl);if(!p)return;const bt=writeBatch(db);
     if(p.acao==='apagar'){bt.delete(privRef(p.meta));bt.delete(metaRef(p.meta))}
-    else bt.update(metaRef(p.meta),{...campos(deMeta(p.novo||{})),atualizada:Date.now(),ajustada:Date.now()});
-    bt.delete(pedRef(p.id));await bt.commit();S.ok=p.acao==='apagar'?'Meta apagada.':'Ajuste feito.';render()}
+    bt.delete(pedRef(p.id));await bt.commit();S.ok=p.acao==='apagar'?'Meta apagada.':'Pedido fechado.';render()}
   else if(d.pedrec){await updateDoc(pedRef(d.pedrec),{estado:'recusado',resposta:String(S.resp[d.pedrec]||'').trim().slice(0,200)});S.resp[d.pedrec]='';S.ok='Pedido respondido.';render()}
   else if(d.desconv){await deleteDoc(doc(db,'acesso',d.desconv))}
   else if(d.delpend){await deleteDoc(doc(db,'pendentes',d.delpend))}
