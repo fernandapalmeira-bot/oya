@@ -98,7 +98,7 @@ const subs=[];const pararSubs=()=>{while(subs.length)try{subs.pop()()}catch{};tr
 const configurado=firebaseConfig&&firebaseConfig.apiKey&&!String(firebaseConfig.apiKey).startsWith('COLE');
 let auth,db;
 if(configurado){const app=initializeApp(firebaseConfig);auth=getAuth(app);db=getFirestore(app)}
-const falha=(e,txt)=>{console.error(e);S.erro=txt||'Não consegui salvar agora. Confira a internet e tente de novo.';render()};
+const falha=(e,txt)=>{console.error(e);S.erro=txt||(e?.code==='permission-denied'?'O app não deixou salvar isso (permissão). Tire um print e mande pra Nanda.':'Não consegui salvar agora. Confira a internet e tente de novo.')+(e?.code&&!txt?` (código: ${e.code})`:'');render()};
 const metaRef=id=>doc(db,'metas',id);
 
 /* ---------- render ---------- */
@@ -157,11 +157,11 @@ function vMinhas(){
 /* sugestões pro app: só quem escreveu e quem organiza leem */
 const SUGT={ideia:'Ideia pro app',outro:'Outra consideração'};
 function vSugestao(){const f=S.sug,ms=[...S.minhasSug].sort((a,b)=>(b.em||0)-(a.em||0));
-  return `<div class="card stack" style="margin-top:12px"><div><p class="rot">Ideias pro Oyá</p><h2 style="margin:0">Sugestões e outras considerações</h2><p class="meta" style="margin:6px 0 0">Uma ideia pra próxima versão, algo que não funcionou bem ou qualquer outra coisa. Só quem organiza lê, e pode responder aqui.</p></div>
+  return `<details class="card" style="margin-top:24px"${f.t||S.sugAberta?' open':''}><summary><strong>Tem uma ideia pro app?</strong> <span class="meta">Sugestões e outras considerações pra Nanda (não é aqui que escreve as metas)</span></summary><div class="stack" style="margin-top:12px"><div><p class="rot">Ideias pro Oyá</p><h2 style="margin:0">Sugestões e outras considerações</h2><p class="meta" style="margin:6px 0 0">Uma ideia pra próxima versão, algo que não funcionou bem ou qualquer outra coisa. Só quem organiza lê, e pode responder aqui.</p></div>
   <div class="chips" role="group" aria-label="Tipo">${Object.entries(SUGT).map(([k,n])=>`<button type="button" class="chip" data-sugtipo="${k}" aria-pressed="${f.tipo===k}">${n}</button>`).join('')}</div>
   <div><label for="sg-t">Sua mensagem</label><textarea id="sg-t" maxlength="2000" placeholder="${f.tipo==='ideia'?'Ex.: seria bom ter lembrete no celular':'Escreva o que quiser'}">${esc(f.t)}</textarea></div>
   <div><button class="pri" id="b-sug">Enviar</button></div>
-  ${ms.length?`<details><summary>Suas mensagens · ${ms.length}</summary><ul class="ck" style="margin:8px 0 0">${ms.map(x=>`<li><span class="meta">${esc(SUGT[x.tipo]||'Mensagem')} · ${esc(quando(x.em))}${x.lida?' · lida':''}</span><br>${esc(x.texto)}${x.resposta?`<br><span class="meta">Resposta: ${esc(x.resposta)}</span>`:''}</li>`).join('')}</ul></details>`:''}</div>`}
+  ${ms.length?`<details><summary>Suas mensagens · ${ms.length}</summary><ul class="ck" style="margin:8px 0 0">${ms.map(x=>`<li><span class="meta">${esc(SUGT[x.tipo]||'Mensagem')} · ${esc(quando(x.em))}${x.lida?' · lida':''}</span><br>${esc(x.texto)}${x.resposta?`<br><span class="meta">Resposta: ${esc(x.resposta)}</span>`:''}</li>`).join('')}</ul></details>`:''}</div></details>`}
 function vGoal(g){
   const st=STATUS[stDe(g)],ab=S.aberta===g.id,p=prog(g),pd=S.meusPed[g.id];
   const selo=g.vis==='grupo'?'<span class="selo s-info">Pro grupo</span>':g.vis==='algumas'?`<span class="selo s-parte">Algumas pessoas · ${(g.leitores||[]).length}</span>`:'<span class="selo s-neutro">Só eu</span>';
@@ -239,7 +239,7 @@ function vForm(){const f=S.form;return `<form class="card stack" id="f-novo" dat
   ${vCampos('novo',f)}${f.tipo==='etapas'?'':acompCampo(f.acomp!==false)}
   <div><label>Quem vê</label>${tog('f',f.vis,f.leitores)}</div>
   ${f.msg?`<p class="meta" role="alert" style="margin:0;color:var(--fita-t)">${esc(f.msg)}</p>`:''}
-  <div class="row"><button class="pri" type="submit">Revisar</button><button type="button" class="leve" id="b-cancela">Cancelar</button></div></form>`}
+  <div class="row"><button class="pri" type="submit">Revisar e enviar</button><button type="button" class="leve" id="b-cancela">Cancelar</button></div></form>`}
 function vRevisa(){const f=S.form,c=campos(f),lin=(r,v)=>v?`<tr><td class="meta" style="width:9ch;vertical-align:top">${r}</td><td>${esc(v)}</td></tr>`:'';
   const quem=f.vis==='algumas'?'Algumas pessoas: '+((f.leitores||[]).map(nomeUid).join(', ')||'ninguém escolhido ainda'):VIS[f.vis];
   return `<div class="card stack" style="border-color:var(--dende)"><div><p class="rot" style="color:var(--dende-t)">Confira antes de enviar</p><h2 style="margin:0">${esc(c.titulo)}</h2></div>
@@ -424,9 +424,9 @@ root.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b
   else if(d.pedapl){const p=S.pedidos.find(x=>x.id===d.pedapl);if(!p)return;const bt=writeBatch(db);
     if(p.acao==='apagar'){bt.delete(privRef(p.meta));bt.delete(metaRef(p.meta))}
     bt.delete(pedRef(p.id));await bt.commit();S.ok=p.acao==='apagar'?'Meta apagada.':'Pedido fechado.';render()}
-  else if(d.sugtipo){S.sug.tipo=d.sugtipo;render()}
+  else if(d.sugtipo){S.sug.tipo=d.sugtipo;S.sugAberta=true;render()}
   else if(b.id==='b-sug'){const t=S.sug.t.trim().slice(0,2000);if(!t){S.erro='Escreva sua mensagem antes de enviar.';render();return}
-    await setDoc(doc(db,'sugestoes',novoId()),{dono:S.user.uid,tipo:S.sug.tipo,texto:t,em:Date.now(),lida:false,resposta:''});S.sug={tipo:S.sug.tipo,t:''};S.ok='Mensagem enviada. Obrigada!';render()}
+    await setDoc(doc(db,'sugestoes',novoId()),{dono:S.user.uid,tipo:S.sug.tipo,texto:t,em:Date.now(),lida:false,resposta:''});S.sug={tipo:S.sug.tipo,t:''};S.sugAberta=true;S.ok='Mensagem enviada pra Nanda. Obrigada!';render()}
   else if(d.sugok){const x=S.sugs.find(y=>y.id===d.sugok);if(!x)return;const r=(S.sugResp[x.id]??'').trim().slice(0,500);S.sugResp[x.id]='';
     await updateDoc(doc(db,'sugestoes',x.id),{lida:true,...(r?{resposta:r}:{})});S.ok=r?'Resposta salva.':'Marcada como lida.';render()}
   else if(d.pedrec){await updateDoc(pedRef(d.pedrec),{estado:'recusado',resposta:String(S.resp[d.pedrec]||'').trim().slice(0,200)});S.resp[d.pedrec]='';S.ok='Pedido respondido.';render()}
