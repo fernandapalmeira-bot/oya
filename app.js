@@ -90,7 +90,7 @@ const SEMENTE={apelido:'Duda',nome:'Maria Eduarda Crusoé',metas:[
 /* ---------- estado ---------- */
 const S={base:[],privs:{},ano:ANO,fase:'carregando',user:null,email:'',admin:false,convidado:null,perfil:null,tab:'minhas',
   minhas:[],grupo:[],comigo:[],perfis:{},pendente:null,arquivo:[],convites:[],pendentes:[],
-  aberta:null,mes:{},dia:{},diaDraft:{},ckDraft:{},subDraft:{},novo:false,form:null,ped:null,meusPed:{},pedidos:[],resp:{},confirma:null,erro:null,ok:null,
+  aberta:null,mes:{},dia:{},diaDraft:{},ckDraft:{},subDraft:{},novo:false,form:null,ped:null,meusPed:{},pedidos:[],minhasSug:[],sugs:[],sug:{tipo:'ideia',t:''},sugResp:{},resp:{},confirma:null,erro:null,ok:null,
   login:{modo:'entrar',email:'',senha:'',msg:''},boas:lerLS('m27-boas','1')==='1',aviso:lerLS('m27-aviso','1')==='1',adm:{}};
 const subs=[];const pararSubs=()=>{while(subs.length)try{subs.pop()()}catch{};try{for(const un of privSubs.values())un();privSubs.clear()}catch{}};
 
@@ -108,7 +108,7 @@ function render(){
   if(fid){const el=document.getElementById(fid);if(el){el.focus();try{if(ss!=null)el.setSelectionRange(ss,se)}catch{}}}
 }
 function vTopo(){
-  const tabs=S.fase==='app'?[['minhas','Minhas metas'],['mural','Mural do grupo'],['anos','Ano a ano'],...(S.admin?[['adm','Administração'+(pedAbertos().length?` (${pedAbertos().length})`:'')]]:[])]:[];
+  const tabs=S.fase==='app'?[['minhas','Minhas metas'],['mural','Mural do grupo'],['anos','Ano a ano'],...(S.admin?[['adm','Administração'+((pedAbertos().length+S.sugs.filter(x=>!x.lida).length)?` (${pedAbertos().length+S.sugs.filter(x=>!x.lida).length})`:'')]]:[])]:[];
   return `<div class="fitas" aria-hidden="true"><i style="flex:3;background:var(--mar)"></i><i style="flex:1.4;background:var(--borda)"></i><i style="flex:2;background:var(--dende)"></i><i style="flex:1;background:var(--sol)"></i><i style="flex:2.4;background:var(--folha)"></i></div>
   <header data-ano="${S.ano}"><div class="row"><p class="rot sp" style="margin:0">Nossa tradição</p>${S.user?`<span class="meta">${esc(S.perfil?.apelido||S.email)}</span><button class="leve" id="b-sair" style="min-height:32px">Sair</button>`:''}</div>
   <h1 style="margin-top:6px">Oyá</h1><p class="rot" style="margin:4px 0 0;color:var(--suave)">Metas de ano novo</p><p class="lead">As metas do ano de cada um, pra acompanhar no seu ritmo, sem cobrança. Em dezembro, a gente confere junto o que cada um viveu e compara com os anos anteriores.</p>
@@ -151,8 +151,17 @@ function vMinhas(){
   if(S.novo)h+=S.form?.rev?vRevisa():vForm();else if(gs.length&&podeNova)h+=`<div><button class="pri" id="b-novo">+ Nova meta</button></div>`;
   const cnt=v=>gs.filter(g=>g.vis===v).length;
   if(gs.length)h+=`<p class="meta">${gs.length} meta${gs.length>1?'s':''} · ${cnt('grupo')} pro grupo · ${cnt('algumas')} pra algumas pessoas · ${cnt('privada')} só sua${cnt('privada')!==1?'s':''}. <button class="leve" id="b-aviso-ver" style="min-height:32px;padding:0 4px">Sobre privacidade</button></p>`;
+  h+=vSugestao();
   return h+'</div>';
 }
+/* sugestões pro app: só quem escreveu e quem organiza leem */
+const SUGT={ideia:'Ideia pro app',outro:'Outra consideração'};
+function vSugestao(){const f=S.sug,ms=[...S.minhasSug].sort((a,b)=>(b.em||0)-(a.em||0));
+  return `<div class="card stack" style="margin-top:12px"><div><p class="rot">Ideias pro Oyá</p><h2 style="margin:0">Sugestões e outras considerações</h2><p class="meta" style="margin:6px 0 0">Uma ideia pra próxima versão, algo que não funcionou bem ou qualquer outra coisa. Só quem organiza lê, e pode responder aqui.</p></div>
+  <div class="chips" role="group" aria-label="Tipo">${Object.entries(SUGT).map(([k,n])=>`<button type="button" class="chip" data-sugtipo="${k}" aria-pressed="${f.tipo===k}">${n}</button>`).join('')}</div>
+  <div><label for="sg-t">Sua mensagem</label><textarea id="sg-t" maxlength="2000" placeholder="${f.tipo==='ideia'?'Ex.: seria bom ter lembrete no celular':'Escreva o que quiser'}">${esc(f.t)}</textarea></div>
+  <div><button class="pri" id="b-sug">Enviar</button></div>
+  ${ms.length?`<details><summary>Suas mensagens · ${ms.length}</summary><ul class="ck" style="margin:8px 0 0">${ms.map(x=>`<li><span class="meta">${esc(SUGT[x.tipo]||'Mensagem')} · ${esc(quando(x.em))}${x.lida?' · lida':''}</span><br>${esc(x.texto)}${x.resposta?`<br><span class="meta">Resposta: ${esc(x.resposta)}</span>`:''}</li>`).join('')}</ul></details>`:''}</div>`}
 function vGoal(g){
   const st=STATUS[stDe(g)],ab=S.aberta===g.id,p=prog(g),pd=S.meusPed[g.id];
   const selo=g.vis==='grupo'?'<span class="selo s-info">Pro grupo</span>':g.vis==='algumas'?`<span class="selo s-parte">Algumas pessoas · ${(g.leitores||[]).length}</span>`:'<span class="selo s-neutro">Só eu</span>';
@@ -282,9 +291,14 @@ function vPedidos(){const ps=pedAbertos();
     return `<div class="destaque stack" style="padding:14px 16px"><p style="margin:0"><strong>${esc(nomeUid(p.dono))}</strong> pede pra ${p.acao==='apagar'?'<strong>apagar</strong>':'ajustar'} a meta “${esc(a.titulo)}” · ${esc(quando(p.em))}</p>
       ${difs?`<table class="tbl"><tbody>${difs}</tbody></table>`:p.acao==='apagar'?'':'<p class="meta" style="margin:0">Nada mudou no pedido.</p>'}${p.motivo?`<p style="margin:0">Por quê: “${esc(p.motivo)}”</p>`:''}
       <div class="row"><button class="${p.acao==='apagar'?'quente':'pri'}" data-pedapl="${esc(p.id)}">${p.acao==='apagar'?'Apagar a meta':'Aplicar o ajuste'}</button><span class="sp"></span><input id="rs-${esc(p.id)}" maxlength="200" placeholder="Recado (opcional)" value="${esc(S.resp[p.id]||'')}" style="flex:1 1 160px"><button class="leve" data-pedrec="${esc(p.id)}">Não fazer</button></div></div>`}).join('')}</div>`}
+function vSugsAdm(){const ss=[...S.sugs].sort((a,b)=>(a.lida?1:0)-(b.lida?1:0)||(b.em||0)-(a.em||0)),nov=ss.filter(x=>!x.lida).length;
+  return `<div class="card stack"><div><p class="rot">Ideias pro Oyá</p><h2 style="margin:0">${nov?`${nov} mensage${nov>1?'ns':'m'} nova${nov>1?'s':''}`:'Sugestões e considerações'}</h2><p class="meta" style="margin:6px 0 0">O que o pessoal escreveu pra você no fim de “Minhas metas”.</p></div>
+  ${ss.length?ss.map(x=>`<div class="destaque stack" style="padding:12px 16px${x.lida?';opacity:.75':''}"><p class="meta" style="margin:0"><strong>${esc(nomeUid(x.dono))}</strong> · ${esc(SUGT[x.tipo]||'Mensagem')} · ${esc(quando(x.em))}</p><p style="margin:0;white-space:pre-wrap">${esc(x.texto)}</p>
+    ${x.resposta?`<p class="meta" style="margin:0">Sua resposta: ${esc(x.resposta)}</p>`:''}
+    <div class="row"><input id="sr-${esc(x.id)}" maxlength="500" placeholder="Responder (opcional)" value="${esc(S.sugResp[x.id]||'')}" style="flex:1 1 180px"><button class="leve" data-sugok="${esc(x.id)}">${x.lida?'Salvar resposta':'Marcar como lida'}</button></div></div>`).join(''):'<p class="meta" style="margin:0">Nada por enquanto.</p>'}</div>`}
 function vAdm(){const A=S.adm;
   const semente=!S.pendentes.some(p=>p.apelido===SEMENTE.apelido);
-  return `<div class="stack">${vPedidos()}
+  return `<div class="stack">${vPedidos()}${vSugsAdm()}
   <div class="card stack"><div><p class="rot">Convites</p><h2 style="margin:0">Quem pode entrar</h2><p class="meta" style="margin:6px 0 0">Só entra quem estiver nesta lista. Cada pessoa edita apenas as próprias metas.</p></div>
     <form class="row" id="f-conv"><input id="cv-e" type="email" placeholder="e-mail da pessoa" required style="flex:1 1 220px"><button class="pri" type="submit">Convidar</button></form>
     ${S.convites.length?`<table class="tbl"><tbody>${S.convites.map(c=>`<tr><td>${esc(c.id)}</td><td style="text-align:right"><button class="leve" data-desconv="${esc(c.id)}" style="color:var(--fita-t)">Remover</button></td></tr>`).join('')}</tbody></table>`:'<p class="meta" style="margin:0">Ninguém convidado ainda.</p>'}</div>
@@ -322,6 +336,7 @@ root.addEventListener('input',e=>{const t=e.target,id=t.id||'';
   if(t.dataset.f){const o=FK(t.closest('[data-fk]')?.dataset.fk);if(o)o[t.dataset.f]=valorF(t)}
   if(id==='lg-e')S.login.email=t.value;else if(id==='lg-s')S.login.senha=t.value;
   else if(id.startsWith('ck-'))S.ckDraft[id.slice(3)]=t.value;else if(id.startsWith('dn-'))S.diaDraft[id.slice(3)]=t.value;
+  else if(id==='sg-t')S.sug.t=t.value;else if(id.startsWith('sr-'))S.sugResp[id.slice(3)]=t.value;
   else if(id.startsWith('sb-'))S.subDraft[id.slice(3)]=t.value;else if(id.startsWith('rs-'))S.resp[id.slice(3)]=t.value;
   else if(t.dataset.pg){const o=document.getElementById('pgv-'+t.dataset.pg);if(o)o.textContent=t.value+'%'}});
 root.addEventListener('change',e=>{const t=e.target;
@@ -409,6 +424,11 @@ root.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b
   else if(d.pedapl){const p=S.pedidos.find(x=>x.id===d.pedapl);if(!p)return;const bt=writeBatch(db);
     if(p.acao==='apagar'){bt.delete(privRef(p.meta));bt.delete(metaRef(p.meta))}
     bt.delete(pedRef(p.id));await bt.commit();S.ok=p.acao==='apagar'?'Meta apagada.':'Pedido fechado.';render()}
+  else if(d.sugtipo){S.sug.tipo=d.sugtipo;render()}
+  else if(b.id==='b-sug'){const t=S.sug.t.trim().slice(0,2000);if(!t){S.erro='Escreva sua mensagem antes de enviar.';render();return}
+    await setDoc(doc(db,'sugestoes',novoId()),{dono:S.user.uid,tipo:S.sug.tipo,texto:t,em:Date.now(),lida:false,resposta:''});S.sug={tipo:S.sug.tipo,t:''};S.ok='Mensagem enviada. Obrigada!';render()}
+  else if(d.sugok){const x=S.sugs.find(y=>y.id===d.sugok);if(!x)return;const r=(S.sugResp[x.id]??'').trim().slice(0,500);S.sugResp[x.id]='';
+    await updateDoc(doc(db,'sugestoes',x.id),{lida:true,...(r?{resposta:r}:{})});S.ok=r?'Resposta salva.':'Marcada como lida.';render()}
   else if(d.pedrec){await updateDoc(pedRef(d.pedrec),{estado:'recusado',resposta:String(S.resp[d.pedrec]||'').trim().slice(0,200)});S.resp[d.pedrec]='';S.ok='Pedido respondido.';render()}
   else if(d.desconv){await deleteDoc(doc(db,'acesso',d.desconv))}
   else if(d.delpend){await deleteDoc(doc(db,'pendentes',d.delpend))}
@@ -433,11 +453,13 @@ function ligar(){
   subs.push(onSnapshot(query(col,where('leitores','array-contains',uid)),sn=>{S.comigo=lista(sn);render()},falha));
   subs.push(onSnapshot(collection(db,'perfis'),sn=>{S.perfis=Object.fromEntries(sn.docs.map(d=>[d.id,d.data()]));render()},falha));
   subs.push(onSnapshot(S.admin?collection(db,'arquivo'):query(collection(db,'arquivo'),where('visivel','==',true)),sn=>{S.arquivo=lista(sn);render()},falha));
+  subs.push(onSnapshot(query(collection(db,'sugestoes'),where('dono','==',uid)),sn=>{S.minhasSug=lista(sn);render()},falha));
   subs.push(onSnapshot(query(collection(db,'pedidos'),where('dono','==',uid)),sn=>{S.meusPed=Object.fromEntries(sn.docs.map(d=>[d.id,{...d.data(),id:d.id}]));render()},falha));
   getDoc(doc(db,'pendentes',S.email)).then(s=>{S.pendente=s.exists()?s.data():null;render()}).catch(()=>{});
   if(S.admin){subs.push(onSnapshot(collection(db,'acesso'),sn=>{S.convites=sn.docs.map(d=>({id:d.id}));render()},falha));
     subs.push(onSnapshot(collection(db,'pendentes'),sn=>{S.pendentes=lista(sn);render()},falha));
-    subs.push(onSnapshot(collection(db,'pedidos'),sn=>{S.pedidos=lista(sn);render()},falha))}
+    subs.push(onSnapshot(collection(db,'pedidos'),sn=>{S.pedidos=lista(sn);render()},falha));
+    subs.push(onSnapshot(collection(db,'sugestoes'),sn=>{S.sugs=lista(sn);render()},falha))}
 }
 async function entrar(u){
   pararSubs();S.user=u;S.erro=null;
