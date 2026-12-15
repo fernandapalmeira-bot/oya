@@ -1,6 +1,6 @@
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import {getAuth,onAuthStateChanged,GoogleAuthProvider,signInWithPopup,signInWithEmailAndPassword,createUserWithEmailAndPassword,sendEmailVerification,sendPasswordResetEmail,signOut} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
-import {getFirestore,collection,doc,getDoc,setDoc,updateDoc,deleteDoc,arrayUnion,arrayRemove,query,where,onSnapshot,writeBatch,getDocs,limit} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import {getFirestore,collection,doc,getDoc,setDoc,updateDoc,deleteDoc,deleteField,arrayUnion,arrayRemove,query,where,onSnapshot,writeBatch,getDocs,limit} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 import {firebaseConfig} from './config.js';
 
 /* ---------- utilidades ---------- */
@@ -11,7 +11,9 @@ const AREAS=['Saúde e corpo','Trabalho','Dinheiro','Relações','Casa','Aprende
 const COR_AREA={'Saúde e corpo':'light-dark(#b9c9a9,#a8b996)','Trabalho':'light-dark(#b4c3cc,#a2b3bd)','Dinheiro':'light-dark(#d6c98e,#c9bb7c)','Relações':'light-dark(#e0b0a6,#d49d92)','Casa':'light-dark(#d4b896,#c7a883)','Aprender':'light-dark(#c4b8d0,#b3a6c1)','Viagem':'light-dark(#a9cbc4,#97bcb4)','Lazer':'light-dark(#e8c39a,#dcb185)','Espiritualidade':'light-dark(#d2c2b0,#c2b19d)','Outra':'light-dark(#cfc8c0,#bdb5ad)'};
 const corArea=a=>COR_AREA[a]||COR_AREA.Outra;
 const CORES=['var(--mar)','var(--dende)','var(--fita)','var(--sol)','var(--folha)'];
-const STATUS={andamento:['Em andamento','s-info'],cumprida:['✓ Cumprida','s-feito'],parte:['Em parte','s-parte'],nao:['✕ Não cumprida','s-nao']};
+const STATUS={nao_iniciada:['Não iniciada','s-neutro'],andamento:['Em andamento','s-info'],parte:['Parcialmente atingida','s-parte'],cumprida:['✓ Atingida','s-feito'],nao:['Não atingida','s-nao']};
+const OPC=['nao_iniciada','andamento','parte','cumprida'];
+const stDe=g=>STATUS[g.status]?g.status:'nao_iniciada';
 const VIS={privada:'Só eu',algumas:'Algumas pessoas',grupo:'O grupo'};
 const anoDasMetas=()=>{const d=new Date();return d.getMonth()===11?d.getFullYear()+1:d.getFullYear()};
 const ANO=anoDasMetas();
@@ -46,11 +48,11 @@ const SEMENTE={apelido:'Duda',nome:'Maria Eduarda Crusoé',metas:[
   {titulo:'Responder mensagens',area:'Relações',porque:'Principalmente dos pais e da avó.'}]};
 
 /* ---------- estado ---------- */
-const S={ano:ANO,fase:'carregando',user:null,email:'',admin:false,convidado:null,perfil:null,tab:'minhas',
+const S={base:[],privs:{},ano:ANO,fase:'carregando',user:null,email:'',admin:false,convidado:null,perfil:null,tab:'minhas',
   minhas:[],grupo:[],comigo:[],perfis:{},pendente:null,arquivo:[],convites:[],pendentes:[],
   aberta:null,mes:{},dia:{},diaDraft:{},ckDraft:{},novo:false,form:null,editando:null,confirma:null,erro:null,ok:null,
   login:{modo:'entrar',email:'',senha:'',msg:''},boas:lerLS('m27-boas','1')==='1',aviso:lerLS('m27-aviso','1')==='1',adm:{}};
-const subs=[];const pararSubs=()=>{while(subs.length)try{subs.pop()()}catch{}};
+const subs=[];const pararSubs=()=>{while(subs.length)try{subs.pop()()}catch{};try{for(const un of privSubs.values())un();privSubs.clear()}catch{}};
 
 /* ---------- firebase ---------- */
 const configurado=firebaseConfig&&firebaseConfig.apiKey&&!String(firebaseConfig.apiKey).startsWith('COLE');
@@ -111,7 +113,7 @@ function vMinhas(){
   return h+'</div>';
 }
 function vGoal(g){
-  const st=STATUS[g.status||'andamento'],ab=S.aberta===g.id,ck=g.checkins||[],p=g.progresso||0;
+  const st=STATUS[stDe(g)],ab=S.aberta===g.id,ck=g.checkins||[],p=g.progresso||0;
   const selo=g.vis==='grupo'?'<span class="selo s-info">Pro grupo</span>':g.vis==='algumas'?`<span class="selo s-parte">Algumas pessoas · ${(g.leitores||[]).length}</span>`:'<span class="selo s-neutro">Só eu</span>';
   return `<article class="card goal" style="--cor:${corArea(g.area)}"><div class="faixa"></div><button class="top" data-abre="${esc(g.id)}" aria-expanded="${ab}">
     <span class="row"><span class="sp gt">${esc(g.titulo)}</span>${selo}</span>
@@ -122,8 +124,8 @@ function vDet(g){const id=g.id;
     <p class="meta">Toque num dia pra marcar o que você fez. Tocando de novo, dá pra escrever o que foi ou desmarcar.</p>
     <div class="row"><input id="ck-${esc(id)}" maxlength="200" placeholder="O que você fez hoje (opcional)" value="${esc(S.ckDraft[id]||'')}" style="flex:1 1 200px"><button class="quente" data-ck="${esc(id)}">Fiz hoje</button></div>
     ${g.recorrente?(w=>`<div class="semana"><strong>Esta semana: ${w.esta} dia${w.esta!==1?'s':''} marcado${w.esta!==1?'s':''}</strong> · seu ritmo: ${ritmo(w.ps)}${w.mes?` · ${w.mes} dia${w.mes!==1?'s':''} nas últimas 4 semanas`:''}</div>`)(semana(g)):''}${vCal(g,true)}<div style="margin-top:10px"><button class="leve" data-acomp="${esc(id)}|0">Parar de acompanhar essa meta</button></div></section>`}
-  <section><h2>Progresso e revisão</h2><div class="grid2"><div><label for="pg-${esc(id)}">Quanto já andou: <span id="pgv-${esc(id)}">${g.progresso||0}%</span></label><input type="range" min="0" max="100" step="5" id="pg-${esc(id)}" data-pg="${esc(id)}" value="${g.progresso||0}"></div>
-    <div><label for="st-${esc(id)}">Como está (revisão de dezembro)</label><select id="st-${esc(id)}" data-st="${esc(id)}">${Object.entries(STATUS).map(([k,v])=>`<option value="${k}"${(g.status||'andamento')===k?' selected':''}>${v[0].replace(/^[✓✕] /,'')}</option>`).join('')}</select></div></div>
+  <section><h2>Progresso e situação</h2><p class="meta" style="margin:-4px 0 10px">Só você vê o progresso e o calendário. Quem pode ver a meta enxerga só a situação.</p><div class="grid2"><div><label for="pg-${esc(id)}">Quanto já andou: <span id="pgv-${esc(id)}">${g.progresso||0}%</span></label><input type="range" min="0" max="100" step="5" id="pg-${esc(id)}" data-pg="${esc(id)}" value="${g.progresso||0}"></div>
+    <div><label for="st-${esc(id)}">Como está</label><select id="st-${esc(id)}" data-st="${esc(id)}">${OPC.map(k=>`<option value="${k}"${stDe(g)===k?' selected':''}>${STATUS[k][0].replace(/^[✓✕] /,'')}</option>`).join('')}</select></div></div>
     ${(g.torcida||[]).length?`<p class="destaque" style="margin:16px 0 0;padding:12px 16px">Quem está apoiando você nessa meta: <strong>${(g.torcida||[]).map(u=>esc(nomeUid(u))).join(', ')}</strong></p>`:''}
     <div style="margin-top:16px"><label>Quem vê</label>${tog(id,g.vis,g.leitores)}</div>${g.porque?`<p class="meta" style="margin-top:12px"><strong>Detalhes:</strong> ${esc(g.porque)}</p>`:''}</section>
   <section><div class="row"><button class="leve" data-ed="${esc(id)}">Editar meta</button><span class="sp"></span>${S.confirma===id?`<span class="row"><span>Apagar de vez?</span><button class="quente" data-apaga="${esc(id)}">Sim, apagar</button><button class="leve" data-nao>Não</button></span>`:`<button class="leve" data-pre="${esc(id)}" style="color:var(--fita-t)">Apagar</button>`}</div>${S.editando===id?vEdit(g):''}</section></div>`;
@@ -158,20 +160,20 @@ function visiveis(){const m=new Map();for(const g of [...S.grupo,...S.comigo])m.
 function vMural(){
   const todas=visiveis(),gs=todas.filter(g=>anoDe(g)===S.ano);if(!gs.length)return vAnosChips(todas)+`<div class="card vazio"><p class="rot">Mural do grupo · ${S.ano}</p><p class="big">Nenhuma meta aberta ainda.</p><p class="meta">Quando alguém abrir uma meta pro grupo, ou escolher você pra ver, ela aparece aqui.</p></div>`;
   const por={};for(const g of gs)(por[g.dono]=por[g.dono]||[]).push(g);
-  const feed=gs.flatMap(g=>(g.checkins||[]).slice(0,5).map(c=>({g,c}))).sort((a,b)=>b.c.d.localeCompare(a.c.d)).slice(0,12);
   const areas=[...new Set(gs.map(g=>g.area))];
-  return `<div class="stack">${vAnosChips(todas)}${areas.length>1?`<div class="legareas">${AREAS.filter(a=>areas.includes(a)).map(a=>`<span class="area" style="--cor:${corArea(a)}">${esc(a)}</span>`).join('')}</div>`:''}<div class="cols"><div class="stack">
+  return `<div class="stack">${vAnosChips(todas)}${areas.length>1?`<div class="legareas">${AREAS.filter(a=>areas.includes(a)).map(a=>`<span class="area" style="--cor:${corArea(a)}">${esc(a)}</span>`).join('')}</div>`:''}<div><div class="stack">
+    <p class="meta" style="margin:0">Aqui aparece só a situação de cada meta. O progresso e o calendário ficam só com a dona.</p>
     ${Object.entries(por).sort(([a],[b])=>(b===S.user.uid)-(a===S.user.uid)).map(([u,ms])=>`<article class="card pessoa"><div class="row" style="margin-bottom:6px"><span class="av" style="background:${corDe(u)}">${esc(ini(nomeUid(u)))}</span><h3 class="sp">${esc(nomeUid(u))}${u===S.user.uid?' <span class="meta">(você)</span>':''}</h3><span class="meta">${ms.length} meta${ms.length>1?'s':''}</span></div>
-      ${ms.sort(porData).map(g=>{const k='m:'+g.id,ab=S.aberta===k,st=STATUS[g.status||'andamento'];return `<div class="gl goal" style="--cor:${corArea(g.area)}"><button class="top" data-abre="${esc(k)}" aria-expanded="${ab}" style="padding:8px 4px"><span class="row"><strong class="sp">${esc(g.titulo)}</strong>${g.vis==='algumas'?`<span class="selo s-parte">${u===S.user.uid?'Algumas pessoas':'Pra poucos'}</span>`:''}<span class="selo ${st[1]}">${st[0]}</span></span>
-        <span class="row"><span class="bar" aria-hidden="true"><i style="width:${g.progresso||0}%"></i></span><span class="num">${g.progresso||0}%</span></span><span class="meta"><span class="area">${esc(g.area)}</span> ${g.recorrente?ritmo(g.porSemana||1)+' · ':''}${acomp(g)?(g.checkins||[]).length+' dia(s) marcado(s)':'sem acompanhamento'}</span></button>
-        <div class="row" style="padding:0 4px 8px">${u===S.user.uid?'':`<button class="cheer" data-apoia="${esc(g.id)}" aria-pressed="${(g.torcida||[]).includes(S.user.uid)}" style="min-height:38px;padding:6px 14px">${(g.torcida||[]).includes(S.user.uid)?'Você está apoiando':'Apoiar'}</button>`}</div>${ab?`<div style="padding:0 4px 12px">${g.porque?`<p class="meta" style="margin:0">${esc(g.porque)}</p>`:''}${acomp(g)?vCal(g,false):''}</div>`:''}</div>`}).join('')}</article>`).join('')}
-  </div><div class="stack"><div class="card"><h2>Últimos dias marcados</h2>${feed.length?`<ul class="ck feed">${feed.map(f=>`<li><span class="av" style="background:${corDe(f.g.dono)};width:32px;height:32px;font-size:13px">${esc(ini(nomeUid(f.g.dono)))}</span><span><strong>${esc(nomeUid(f.g.dono))}</strong> · ${esc(f.g.titulo)}<br><span class="meta">${esc(rel(f.c.d))}${f.c.t?` · ${esc(f.c.t)}`:''}</span></span></li>`).join('')}</ul>`:'<p class="meta">Nada marcado ainda.</p>'}</div></div></div></div>`}
+      ${ms.sort(porData).map(g=>{const k='m:'+g.id,ab=S.aberta===k,st=STATUS[stDe(g)];return `<div class="gl goal" style="--cor:${corArea(g.area)}"><button class="top" data-abre="${esc(k)}" aria-expanded="${ab}" style="padding:8px 4px"><span class="row"><strong class="sp">${esc(g.titulo)}</strong>${g.vis==='algumas'?`<span class="selo s-parte">${u===S.user.uid?'Algumas pessoas':'Pra poucos'}</span>`:''}<span class="selo ${st[1]}">${st[0]}</span></span>
+        <span class="meta"><span class="area">${esc(g.area)}</span></span></button>
+        <div class="row" style="padding:0 4px 8px">${u===S.user.uid?'':`<button class="cheer" data-apoia="${esc(g.id)}" aria-pressed="${(g.torcida||[]).includes(S.user.uid)}" style="min-height:38px;padding:6px 14px">${(g.torcida||[]).includes(S.user.uid)?'Você está apoiando':'Apoiar'}</button>`}</div>${ab?`<div style="padding:0 4px 12px">${g.porque?`<p class="meta" style="margin:0">${esc(g.porque)}</p>`:''}</div>`:''}</div>`}).join('')}</article>`).join('')}
+  </div></div></div>`}
 
 /* ---------- ano a ano ---------- */
-const SEG=[['cumprida','var(--folha)','cumprida'],['parte','var(--sol)','em parte'],['nao','var(--fita)','não cumprida'],['andamento','var(--funda)','em andamento ou sem revisão']];
-const conta=(ms,k)=>ms.filter(g=>(g.status||'andamento')===k).length;
+const SEG=[['cumprida','var(--folha)','atingida'],['parte','var(--sol)','parcialmente atingida'],['andamento','var(--mar)','em andamento'],['nao_iniciada','var(--funda)','não iniciada'],['nao','var(--fita)','não atingida']];
+const conta=(ms,k)=>ms.filter(g=>stDe(g)===k).length;
 const pilha=ms=>`<div class="pilha" role="img" aria-label="${SEG.map(([k,,t])=>conta(ms,k)+' '+t).join(', ')}">${SEG.map(([k,c])=>conta(ms,k)?`<i style="flex:${conta(ms,k)};background:${c}"></i>`:'').join('')}</div>`;
-const resumo=ms=>`${conta(ms,'cumprida')} de ${ms.length} cumprida${conta(ms,'cumprida')!==1?'s':''}${conta(ms,'parte')?` · ${conta(ms,'parte')} em parte`:''}${conta(ms,'nao')?` · ${conta(ms,'nao')} não`:''}`;
+const resumo=ms=>`${conta(ms,'cumprida')} de ${ms.length} atingida${conta(ms,'cumprida')!==1?'s':''}${conta(ms,'parte')?` · ${conta(ms,'parte')} em parte`:''}`;
 function vAnos(){
   const P={},add=(key,nome,ano,ms)=>{if(!ms.length)return;const p=P[key]=P[key]||{nome,anos:{}};p.anos[ano]=(p.anos[ano]||[]).concat(ms)};
   const chave=(u,p)=>p?.eh?'e:'+p.eh:'u:'+u;const meuKey=chave(S.user.uid,S.perfil);
@@ -184,7 +186,7 @@ function vAnos(){
   const anos=[...new Set(ps.flatMap(p=>Object.keys(p.anos)))].sort();
   return `<div class="stack"><div class="card"><h2>O grupo ano a ano</h2>${anos.map(y=>{const ms=ps.flatMap(p=>p.anos[y]||[]);return `<div class="ano"><strong>${y}</strong>${pilha(ms)}<span class="meta">${resumo(ms)}</span></div>`}).join('')}
     <div class="leg">${SEG.map(([,c,t])=>`<span><i style="background:${c}"></i>${t}</span>`).join('')}</div><p class="meta" style="margin:10px 0 0">Entram as suas metas e as que o pessoal abriu pra você.</p></div>
-    ${ps.map(p=>`<article class="card"><div class="row"><span class="av" style="background:${corDe(p.nome)}">${esc(ini(p.nome))}</span><h3 class="sp">${esc(p.nome)}</h3></div>${Object.keys(p.anos).sort().map(y=>`<div class="ano"><strong>${y}</strong>${pilha(p.anos[y])}<span class="meta">${resumo(p.anos[y])}</span></div><details><summary>Ver as metas de ${y}</summary><ul class="ck">${p.anos[y].map(g=>`<li class="row"><span class="sp">${esc(g.titulo)}</span>${g.arq&&S.admin?`<select data-arq="${esc(g.arq)}|${g.i}" aria-label="Situação" style="width:auto;min-height:40px;padding:6px 10px">${Object.entries(STATUS).map(([k,v])=>`<option value="${k}"${(g.status||'andamento')===k?' selected':''}>${v[0].replace(/^[✓✕] /,'')}</option>`).join('')}</select>`:`<span class="selo ${STATUS[g.status||'andamento'][1]}">${STATUS[g.status||'andamento'][0]}</span>`}</li>`).join('')}</ul></details>`).join('')}</article>`).join('')}</div>`}
+    ${ps.map(p=>`<article class="card"><div class="row"><span class="av" style="background:${corDe(p.nome)}">${esc(ini(p.nome))}</span><h3 class="sp">${esc(p.nome)}</h3></div>${Object.keys(p.anos).sort().map(y=>`<div class="ano"><strong>${y}</strong>${pilha(p.anos[y])}<span class="meta">${resumo(p.anos[y])}</span></div><details><summary>Ver as metas de ${y}</summary><ul class="ck">${p.anos[y].map(g=>`<li class="row"><span class="sp">${esc(g.titulo)}</span>${g.arq&&S.admin?`<select data-arq="${esc(g.arq)}|${g.i}" aria-label="Situação" style="width:auto;min-height:40px;padding:6px 10px">${Object.entries(STATUS).map(([k,v])=>`<option value="${k}"${(g.status||'andamento')===k?' selected':''}>${v[0].replace(/^[✓✕] /,'')}</option>`).join('')}</select>`:`<span class="selo ${STATUS[stDe(g)][1]}">${STATUS[stDe(g)][0]}</span>`}</li>`).join('')}</ul></details>`).join('')}</article>`).join('')}</div>`}
 
 /* ---------- administração ---------- */
 function vAdm(){const A=S.adm;
@@ -206,8 +208,14 @@ function vAdm(){const A=S.adm;
 
 /* ---------- ações ---------- */
 function acha(id){return S.minhas.find(g=>g.id===id)}
-async function salvaMeta(id,patch){const g=acha(id);if(!g)return;Object.assign(g,patch);render();try{await updateDoc(metaRef(id),{...patch,atualizada:Date.now()})}catch(e){falha(e)}}
-function metaNova(m,extra){return {dono:S.user.uid,titulo:String(m.titulo||'').slice(0,120),porque:String(m.porque||'').slice(0,500),area:AREAS.includes(m.area)?m.area:'Outra',recorrente:!!m.recorrente,porSemana:m.recorrente?(+m.porSemana||1):0,vis:'privada',leitores:[],progresso:0,status:'andamento',checkins:[],torcida:[],acompanhar:m.acompanhar!==false,ano:S.ano,criada:Date.now(),atualizada:Date.now(),...extra}}
+const PRIV=['progresso','checkins'];
+const privRef=id=>doc(db,'metas',id,'privado','acomp');
+async function salvaMeta(id,patch){const g=acha(id);if(!g)return;Object.assign(g,patch);
+  const pv={},mn={};for(const [k,v] of Object.entries(patch))(PRIV.includes(k)?pv:mn)[k]=v;
+  if(Object.keys(pv).length)S.privs[id]={...(S.privs[id]||{}),...pv};render();
+  try{if(Object.keys(pv).length)await setDoc(privRef(id),{dono:S.user.uid,...pv},{merge:true});
+    if(Object.keys(mn).length)await updateDoc(metaRef(id),{...mn,atualizada:Date.now()})}catch(e){falha(e)}}
+function metaNova(m,extra){return {dono:S.user.uid,titulo:String(m.titulo||'').slice(0,120),porque:String(m.porque||'').slice(0,500),area:AREAS.includes(m.area)?m.area:'Outra',recorrente:!!m.recorrente,porSemana:m.recorrente?(+m.porSemana||1):0,vis:'privada',leitores:[],status:'nao_iniciada',torcida:[],acompanhar:m.acompanhar!==false,ano:S.ano,criada:Date.now(),atualizada:Date.now(),...extra}}
 const linhasMetas=t=>t.split('\n').map(l=>l.trim()).filter(Boolean).slice(0,30).map(l=>{const [a,...b]=l.split('|');return {titulo:a.trim(),porque:b.join('|').trim(),area:'Outra'}});
 
 root.addEventListener('input',e=>{const t=e.target,id=t.id||'';
@@ -230,11 +238,11 @@ root.addEventListener('submit',async e=>{e.preventDefault();const f=e.target;
   else if(f.id==='f-perfil'){const ap=$('#pf-a').value.trim().slice(0,40);if(!ap)return;const p={apelido:ap,criado:Date.now(),eh:await hashEmail(S.email)};await setDoc(doc(db,'perfis',S.user.uid),p,{merge:true});S.perfil=p;S.fase='app';ligar();render()}
   else if(f.id==='f-novo'){const t=$('#f-t').value.trim();if(!t)return;const ac=$('#f-acomp').checked,rec=ac&&!!$('#f-rec')?.checked,F=S.form||{vis:'privada',leitores:[]};
     const id=novoId(),g=metaNova({titulo:t,porque:$('#f-p').value,area:$('#f-a').value,recorrente:rec,porSemana:rec?+$('#f-ps').value:0,acompanhar:ac},{vis:F.vis,leitores:F.vis==='algumas'?F.leitores:[]});
-    S.minhas.push({...g,id});S.novo=false;S.form=null;S.aberta=id;render();await setDoc(metaRef(id),g)}
+    S.novo=false;S.form=null;S.aberta=id;render();const bt=writeBatch(db);bt.set(metaRef(id),g);bt.set(privRef(id),{dono:S.user.uid,progresso:0,checkins:[]});await bt.commit()}
   else if(f.id==='f-conv'){const em=normEmail($('#cv-e').value);if(!em)return;await setDoc(doc(db,'acesso',em),{em:Date.now()});S.ok=em+' foi convidado.';render()}
   else if(f.id==='f-pend'){const em=normEmail($('#pd-e').value),ms=linhasMetas($('#pd-m').value);if(!em||!ms.length)return;
     const b=writeBatch(db);b.set(doc(db,'pendentes',em),{apelido:$('#pd-a').value.trim(),metas:ms,em:Date.now()});b.set(doc(db,'acesso',em),{em:Date.now()});await b.commit();S.ok='Metas salvas e '+em+' convidado.';render()}
-  else if(f.id==='f-arq'){const ms=linhasMetas($('#aq-m').value).map(m=>({titulo:m.titulo,status:'andamento'}));if(!ms.length)return;
+  else if(f.id==='f-arq'){const ms=linhasMetas($('#aq-m').value).map(m=>({titulo:m.titulo,status:'nao_iniciada'}));if(!ms.length)return;
     const ae=normEmail($('#aq-e').value);await setDoc(doc(db,'arquivo',novoId()),{nome:$('#aq-n').value.trim(),ano:+$('#aq-y').value,metas:ms,visivel:false,em:Date.now(),...(ae?{eh:await hashEmail(ae)}:{})});S.ok='Metas antigas adicionadas.';render()}
   }catch(err){falha(err)}});
 root.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
@@ -257,7 +265,7 @@ root.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b
   else if(b.id==='b-novo'){S.novo=true;S.form={vis:'privada',leitores:[]};render();$('#f-t')?.focus()}
   else if(b.id==='b-cancela'){S.novo=false;S.form=null;render()}
   else if(b.id==='b-importa'){const ms=S.pendente.metas||[],bt=writeBatch(db),base=Date.now();
-    ms.forEach((m,i)=>{const id=novoId();bt.set(metaRef(id),metaNova(m,{criada:base+i}))});bt.delete(doc(db,'pendentes',S.email));await bt.commit();S.pendente=null;S.ok=ms.length+' metas trazidas pra sua conta.';render()}
+    ms.forEach((m,i)=>{const id=novoId();bt.set(metaRef(id),metaNova(m,{criada:base+i}));bt.set(privRef(id),{dono:S.user.uid,progresso:0,checkins:[]})});bt.delete(doc(db,'pendentes',S.email));await bt.commit();S.pendente=null;S.ok=ms.length+' metas trazidas pra sua conta.';render()}
   else if(d.abre!==undefined){S.aberta=S.aberta===d.abre?null:d.abre;S.editando=null;S.confirma=null;render()}
   else if(d.vis){const [k,v]=d.vis.split('|');if(k==='f'){S.form.vis=v;render()}else salvaMeta(k,{vis:v,...(v!=='algumas'?{leitores:[]}:{})})}
   else if(d.leitor){const [k,u]=d.leitor.split('|');const tg=l=>l.includes(u)?l.filter(x=>x!==u):[...l,u];if(k==='f'){S.form.leitores=tg(S.form.leitores);render()}else{const g=acha(k);if(g)salvaMeta(k,{leitores:tg(g.leitores||[])})}}
@@ -270,7 +278,7 @@ root.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b
   else if(d.ed!==undefined){S.editando=d.ed||null;render()}
   else if(d.salva){const t=$('#em-t').value.trim();if(!t)return;const rec=$('#em-rec').checked;S.editando=null;salvaMeta(d.salva,{titulo:t,porque:$('#em-p').value.trim(),area:$('#em-a').value,recorrente:rec,porSemana:rec?+$('#em-ps').value:0})}
   else if(d.pre){S.confirma=d.pre;render()}else if(d.nao!==undefined){S.confirma=null;render()}
-  else if(d.apaga){const id=d.apaga;S.minhas=S.minhas.filter(g=>g.id!==id);S.confirma=null;S.aberta=null;render();await deleteDoc(metaRef(id))}
+  else if(d.apaga){const id=d.apaga;S.base=S.base.filter(g=>g.id!==id);junta();S.confirma=null;S.aberta=null;render();const bt=writeBatch(db);bt.delete(privRef(id));bt.delete(metaRef(id));await bt.commit()}
   else if(d.desconv){await deleteDoc(doc(db,'acesso',d.desconv))}
   else if(d.delpend){await deleteDoc(doc(db,'pendentes',d.delpend))}
   else if(d.arqvis){const a=S.arquivo.find(x=>x.id===d.arqvis);if(a)await updateDoc(doc(db,'arquivo',a.id),{visivel:!a.visivel})}
@@ -280,9 +288,16 @@ root.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b
   }catch(err){falha(err)}});
 
 /* ---------- sessão ---------- */
+const privSubs=new Map(),migrados=new Set();
+function junta(){S.minhas=S.base.map(g=>{const p=S.privs[g.id];return {...g,progresso:p?.progresso??g.progresso??0,checkins:p?.checkins??g.checkins??[]}});render()}
+function sincPriv(){const ids=new Set(S.base.map(g=>g.id));
+  for(const [id,un] of privSubs)if(!ids.has(id)){try{un()}catch{}privSubs.delete(id)}
+  for(const id of ids)if(!privSubs.has(id))privSubs.set(id,onSnapshot(privRef(id),sn=>{S.privs[id]=sn.exists()?sn.data():null;migra(id);junta()},e=>console.error(e)))}
+async function migra(id){const g=S.base.find(x=>x.id===id);if(!g||migrados.has(id)||(!('progresso' in g)&&!('checkins' in g)))return;migrados.add(id);
+  const p=S.privs[id]||{};try{const bt=writeBatch(db);bt.set(privRef(id),{dono:S.user.uid,progresso:p.progresso??g.progresso??0,checkins:p.checkins??g.checkins??[]},{merge:true});bt.update(metaRef(id),{progresso:deleteField(),checkins:deleteField()});await bt.commit()}catch(e){console.error(e)}}
 function ligar(){
   pararSubs();const uid=S.user.uid,col=collection(db,'metas'),lista=sn=>sn.docs.map(d=>({...d.data(),id:d.id}));
-  subs.push(onSnapshot(query(col,where('dono','==',uid)),sn=>{S.minhas=lista(sn);render()},falha));
+  subs.push(onSnapshot(query(col,where('dono','==',uid)),sn=>{S.base=lista(sn);sincPriv();junta()},falha));
   subs.push(onSnapshot(query(col,where('vis','==','grupo')),sn=>{S.grupo=lista(sn);render()},falha));
   subs.push(onSnapshot(query(col,where('leitores','array-contains',uid)),sn=>{S.comigo=lista(sn);render()},falha));
   subs.push(onSnapshot(collection(db,'perfis'),sn=>{S.perfis=Object.fromEntries(sn.docs.map(d=>[d.id,d.data()]));render()},falha));
