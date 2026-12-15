@@ -13,7 +13,8 @@ const corArea=a=>COR_AREA[a]||COR_AREA.Outra;
 const CORES=['var(--mar)','var(--dende)','var(--fita)','var(--sol)','var(--folha)'];
 const STATUS={nao_iniciada:['Não iniciada','s-neutro'],andamento:['Em andamento','s-info'],parte:['Parcialmente atingida','s-parte'],cumprida:['✓ Atingida','s-feito'],nao:['Não atingida','s-nao']};
 const OPC=['nao_iniciada','andamento','parte','cumprida'];
-const stDe=g=>STATUS[g.status]?g.status:'nao_iniciada';
+const comecou=g=>!!g.antecipada||hoje()>=`${anoDe(g)}-01-01`;
+const stDe=g=>comecou(g)&&STATUS[g.status]?g.status:'nao_iniciada';
 const VIS={privada:'Só eu',algumas:'Algumas pessoas',grupo:'O grupo'};
 const anoDasMetas=()=>{const d=new Date();return d.getMonth()===11?d.getFullYear()+1:d.getFullYear()};
 const ANO=anoDasMetas();
@@ -59,6 +60,7 @@ function periodo(g){const f=freqDe(g),v=vezesDe(g),t=hoje(),ds=new Set((g.checki
   return f==='dia'?(n?'Hoje: feito ✓':'Hoje: ainda não marcado'):`${f==='semana'?'Esta semana':'Este mês'}: ${n} de ${v}`}
 /* linha curta do cartão */
 function linha(g){const t=tipoDe(g),ck=g.checkins||[],s=g.subtarefas||[];
+  if(!comecou(g))return `Começa em 1º de jan de ${anoDe(g)}`+(t==='etapas'&&s.length?` · ${s.length} etapa${s.length>1?'s':''} planejada${s.length>1?'s':''}`:'');
   if(t==='etapas')return s.length?`${s.filter(x=>x.f).length} de ${s.length} etapas`:'Escreva as etapas';
   if(!acomp(g))return 'Sem acompanhamento'+(g.prazo?' · '+prazoTxt(g.prazo):'');
   if(t==='quantidade')return `${g.conta||0} de ${g.alvo||'?'}${g.unid?' '+g.unid:''}`;
@@ -158,20 +160,21 @@ function vGoal(g){
     <span class="row"><span class="sp gt">${esc(g.titulo)}</span>${selo}</span>
     ${p!=null?`<span class="row"><span class="bar" aria-hidden="true"><i style="width:${p}%"></i></span><span class="num">${p}%</span></span>`:''}
     <span class="row meta"><span class="area">${esc(g.area)}</span><span>${esc(linha(g))}</span><span class="sp"></span>${pd?`<span class="selo s-parte">${pd.estado==='recusado'?'Pedido respondido':'Ajuste pedido'}</span>`:''}<span class="selo ${st[1]}">${st[0]}</span></span></button>${ab?vDet(g):''}</article>`}
-function vDet(g){const id=g.id,t=tipoDe(g),usaCal=['uma','frequencia','deixar'].includes(t);
+function vDet(g){const id=g.id,t=tipoDe(g),usaCal=['uma','frequencia','deixar'].includes(t),ini=comecou(g);
   let h=`<div class="det"><p class="meta" style="margin:0">${esc(resumoTipo(g))} · incluída em ${esc(quando(g.criada))}${g.ajustada?` · ajustada em ${esc(quando(g.ajustada))}`:''}</p>`;
   if(g.porque)h+=`<p style="margin:8px 0 0"><strong>Detalhes:</strong> ${esc(g.porque)}</p>`;
   h+=vHist(g);
-  if(t!=='etapas'&&!acomp(g))h+=`<section><p style="margin:0">Você escolheu não acompanhar essa meta pelo app. Ela fica aqui pra você revisar no fim do ano.</p><div style="margin-top:10px"><button class="leve" data-acomp="${esc(id)}|1">Quero que o app me ajude nessa meta</button></div></section>`;
-  if(t==='quantidade'&&acomp(g))h+=`<section><h2>Contador</h2><div class="row"><button class="leve" data-conta="${esc(id)}|-1" aria-label="Tirar um" ${(g.conta||0)<=0?'disabled':''}>−1</button><span class="big" style="min-width:8ch;text-align:center"><strong>${g.conta||0}</strong> de ${g.alvo||'?'}${g.unid?' '+esc(g.unid):''}</span><button class="quente" data-conta="${esc(id)}|1">+1</button></div>${(g.conta||0)>=(g.alvo||1)?'<p class="destaque" style="margin:12px 0 0;padding:10px 14px">Você chegou ao número. Se quiser, marque a situação como atingida.</p>':''}<div style="margin-top:10px"><button class="leve" data-acomp="${esc(id)}|0">Parar de acompanhar essa meta</button></div></section>`;
-  if(usaCal&&acomp(g)){const deixar=t==='deixar';
+  if(!ini)h+=`<section><h2>Começa em 1º de janeiro</h2><p style="margin:0">Essa é uma meta de ${anoDe(g)}. Até lá, ela fica como “Não iniciada”, e dá pra ir planejando nas ${t==='etapas'?'etapas':'subtarefas'}. O calendário${t==='quantidade'?', o contador':''} e a situação aparecem em janeiro.</p><p class="meta" style="margin:8px 0 0">Se você já quer começar, pode antecipar. O app registra a data em que você começou.</p><div style="margin-top:10px"><button class="leve" data-antecipa="${esc(id)}">Começar agora</button></div></section>`;
+  if(ini&&t!=='etapas'&&!acomp(g))h+=`<section><p style="margin:0">Você escolheu não acompanhar essa meta pelo app. Ela fica aqui pra você revisar no fim do ano.</p><div style="margin-top:10px"><button class="leve" data-acomp="${esc(id)}|1">Quero que o app me ajude nessa meta</button></div></section>`;
+  if(ini&&t==='quantidade'&&acomp(g))h+=`<section><h2>Contador</h2><div class="row"><button class="leve" data-conta="${esc(id)}|-1" aria-label="Tirar um" ${(g.conta||0)<=0?'disabled':''}>−1</button><span class="big" style="min-width:8ch;text-align:center"><strong>${g.conta||0}</strong> de ${g.alvo||'?'}${g.unid?' '+esc(g.unid):''}</span><button class="quente" data-conta="${esc(id)}|1">+1</button></div>${(g.conta||0)>=(g.alvo||1)?'<p class="destaque" style="margin:12px 0 0;padding:10px 14px">Você chegou ao número. Se quiser, marque a situação como atingida.</p>':''}<div style="margin-top:10px"><button class="leve" data-acomp="${esc(id)}|0">Parar de acompanhar essa meta</button></div></section>`;
+  if(ini&&usaCal&&acomp(g)){const deixar=t==='deixar';
     h+=`<section><div class="row"><h2 class="sp" style="margin:0">Calendário</h2>${(g.checkins||[])[0]?.d===hoje()?`<span class="selo s-feito">✓ ${deixar?'Conseguiu hoje':'Feito hoje'}</span>`:''}</div>
     <p class="meta">${deixar?'Marque os dias em que você conseguiu. Os outros dias ficam em branco, sem marca de erro.':'Toque num dia pra marcar o que você fez. Tocando de novo, dá pra escrever o que foi ou desmarcar.'}</p>
     <div class="row"><input id="ck-${esc(id)}" maxlength="200" placeholder="${deixar?'Uma nota sobre o dia (opcional)':'O que você fez hoje (opcional)'}" value="${esc(S.ckDraft[id]||'')}" style="flex:1 1 200px"><button class="quente" data-ck="${esc(id)}">${deixar?'Consegui hoje':'Fiz hoje'}</button></div>
     ${t==='frequencia'?`<div class="semana"><strong>${esc(periodo(g))}</strong> · seu ritmo: ${esc(ritmoDe(g))}</div>`:''}${g.prazo?`<div class="semana">${esc(prazoTxt(g.prazo))}</div>`:''}${vCal(g,true)}<div style="margin-top:10px"><button class="leve" data-acomp="${esc(id)}|0">Parar de acompanhar essa meta</button></div></section>`}
   h+=vSubs(g);
-  h+=`<section><h2>Situação</h2><p class="meta" style="margin:-4px 0 10px">Só você vê o progresso, o calendário e as subtarefas. Quem pode ver a meta enxerga só a situação.</p><div class="grid2">${t==='uma'?`<div><label for="pg-${esc(id)}">Quanto já andou: <span id="pgv-${esc(id)}">${g.progresso||0}%</span></label><input type="range" min="0" max="100" step="5" id="pg-${esc(id)}" data-pg="${esc(id)}" value="${g.progresso||0}"></div>`:''}
-    <div><label for="st-${esc(id)}">Como está</label><select id="st-${esc(id)}" data-st="${esc(id)}">${OPC.map(k=>`<option value="${k}"${stDe(g)===k?' selected':''}>${STATUS[k][0].replace(/^[✓✕] /,'')}</option>`).join('')}</select></div></div>
+  h+=`<section><h2>Situação</h2><p class="meta" style="margin:-4px 0 10px">Só você vê o progresso, o calendário e as subtarefas. Quem pode ver a meta enxerga só a situação.</p>${g.antecipada?`<p class="meta" style="margin:0 0 10px">Você começou antes, em ${esc(quando(g.antecipada))}.</p>`:''}${!ini?`<p style="margin:0"><span class="selo s-neutro">Não iniciada</span> até 1º de janeiro.</p><div style="display:none">`:''}<div class="grid2">${t==='uma'?`<div><label for="pg-${esc(id)}">Quanto já andou: <span id="pgv-${esc(id)}">${g.progresso||0}%</span></label><input type="range" min="0" max="100" step="5" id="pg-${esc(id)}" data-pg="${esc(id)}" value="${g.progresso||0}"></div>`:''}
+    <div><label for="st-${esc(id)}">Como está</label><select id="st-${esc(id)}" data-st="${esc(id)}">${OPC.map(k=>`<option value="${k}"${stDe(g)===k?' selected':''}>${STATUS[k][0].replace(/^[✓✕] /,'')}</option>`).join('')}</select></div></div>${!ini?'</div>':''}
     ${(g.torcida||[]).length?`<p class="destaque" style="margin:16px 0 0;padding:12px 16px">Quem está apoiando você nessa meta: <strong>${(g.torcida||[]).map(u=>esc(nomeUid(u))).join(', ')}</strong></p>`:''}
     <div style="margin-top:16px"><label>Quem vê</label>${tog(id,g.vis,g.leitores)}</div></section>`;
   h+=`<section>${vAjuste(g)}</section></div>`;
@@ -377,6 +380,7 @@ root.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b
   else if(d.abre!==undefined){S.aberta=S.aberta===d.abre?null:d.abre;S.ped=null;render()}
   else if(d.vis){const [k,v]=d.vis.split('|');if(k==='f'){S.form.vis=v;render()}else salvaMeta(k,{vis:v,...(v!=='algumas'?{leitores:[]}:{})})}
   else if(d.leitor){const [k,u]=d.leitor.split('|');const tg=l=>l.includes(u)?l.filter(x=>x!==u):[...l,u];if(k==='f'){S.form.leitores=tg(S.form.leitores);render()}else{const g=acha(k);if(g)salvaMeta(k,{leitores:tg(g.leitores||[])})}}
+  else if(d.antecipa){S.ok='Meta começada hoje.';salvaMeta(d.antecipa,{antecipada:Date.now()})}
   else if(d.conta){const [k,dx]=par(d.conta),g=acha(k);if(g)salvaMeta(k,{conta:Math.max(0,(g.conta||0)+(+dx))})}
   else if(d.subadd){const k=d.subadd,g=acha(k),t=(S.subDraft[k]||'').trim().slice(0,140);if(!g||!t)return;S.subDraft[k]='';
     await salvaMeta(k,{subtarefas:[...(g.subtarefas||[]),{id:novoId().slice(0,10),t,f:false}].slice(0,60)});document.getElementById('sb-'+k)?.focus()}
