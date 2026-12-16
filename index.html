@@ -279,11 +279,48 @@ header h1{font-size:clamp(34px,7vw,48px)}
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 @media(prefers-reduced-motion:no-preference){.fita.rompida .cai{transform-box:fill-box;transform-origin:50% 0;animation:caiFita .7s ease-out both}}
 @keyframes caiFita{from{transform:translate(0,-4px) rotate(0)}}
+
+/* etapa 2: fechar o ano e modo apresentação */
+.s-mudou{background:color-mix(in srgb,var(--dende) 30%,var(--cartao));color:var(--dende-t)}
+.fa-lista{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.fa-lista li{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--linha)}
+.fa-cor{width:8px;align-self:stretch;min-height:24px;border-radius:2px;flex:none}
+.ap-prep{min-height:100dvh;padding:32px 16px;box-sizing:border-box;background:var(--areia)}
+.ap-quem{border:0;padding:0;margin:0;display:flex;flex-direction:column}.ap-quem legend{font-weight:600;margin-bottom:6px;padding:0}
+.ap-p{display:flex;align-items:center;gap:10px;min-height:48px;border-bottom:1px solid var(--linha);cursor:pointer;margin:0;font-weight:400}
+.ap-p input{width:22px;height:22px;min-height:0;flex:none;accent-color:var(--dende-t)}
+.ap{position:fixed;inset:0;z-index:50;background:var(--areia);color:var(--tinta);display:flex;flex-direction:column;overflow:hidden;font-size:min(1.35vw,2.4vh);line-height:1.35}
+.ap .fitas{height:.6em}
+.ap-ano{position:absolute;right:3vw;top:1vh;font:800 22em/1 var(--disp);letter-spacing:-.04em;color:var(--mar-t);opacity:.07;pointer-events:none}
+.ap-x{position:absolute;top:2.2em;right:2.4em;z-index:2;font-size:max(14px,.9em)}
+.ap-slide{flex:1;min-height:0;padding:2.6em 5em .8em;display:flex;flex-direction:column;position:relative;overflow:auto}
+.ap-rot{margin:0;font-size:1.15em;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--dende-t)}
+.ap-h1{margin:.15em 0 0;font:800 5.4em/1 var(--disp);letter-spacing:-.02em}
+.ap-lead{margin:0;font-size:1.9em;line-height:1.4;max-width:34em}
+.ap-capa,.ap-fim{display:flex;flex-direction:column;gap:1.6em;max-width:72em}.ap-fim{padding-top:3em}
+.ap-gradil{display:flex;flex-wrap:wrap;gap:.6em;max-width:70em}.ap-gradil svg{width:1.5em;height:3.9em}
+.ap-pessoa{display:flex;flex-direction:column;gap:1.3em}
+.ap-quem-topo{display:flex;align-items:center;gap:1.4em;padding-right:5em}
+.ap-av{width:5em;height:5em;border-radius:50%;display:grid;place-items:center;font:800 2em var(--disp);flex:none;color:var(--tinta);width:2.6em;height:2.6em}
+.ap-nome{margin:0;font:800 4.2em/1 var(--disp);letter-spacing:-.02em}
+.ap-resumo{font-size:1.6em;color:var(--suave);white-space:nowrap}
+.ap-metas{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.1em}
+.ap-metas.n5{grid-template-columns:repeat(3,minmax(0,1fr));font-size:.86em}.ap-metas.n7{grid-template-columns:repeat(4,minmax(0,1fr));font-size:.76em;gap:.9em}.ap-metas.n10{font-size:.66em}
+.ap-meta{background:var(--cartao);border:1px solid var(--borda);border-radius:18px;padding:1.2em 1.4em;display:flex;gap:1.1em;align-items:flex-start;box-shadow:var(--sombra)}
+.ap-barra{width:.75em;align-self:stretch;min-height:3em;border-radius:3px;flex:none}
+.ap-mtopo{display:flex;flex-direction:column;gap:.5em;align-items:flex-start}.ap-mtopo strong{font:700 1.75em/1.2 var(--disp)}
+.ap-mtopo .selo{font-size:1.1em;white-space:nowrap;padding:.15em .8em}
+.ap-frase{margin:.5em 0 0;font-size:1.35em;line-height:1.4;color:var(--suave)}
+.ap-nav{display:flex;align-items:center;gap:1.2em;padding:0 5em 2.4em;position:relative}
+.ap-b{width:max(48px,3.6em);height:max(48px,3.6em);border-radius:50%;font-size:max(22px,1.6em);padding:0;display:grid;place-items:center;border:1px solid var(--borda);background:var(--cartao);color:var(--tinta)}
+.ap-b.pri{border:0;background:var(--mar)}.ap-b:disabled{opacity:.35}
+.ap-pontos{flex:1;display:flex;gap:.55em;justify-content:center;flex-wrap:wrap}.ap-pontos span{width:.8em;height:.8em;border-radius:50%;background:var(--borda)}.ap-pontos span.on{background:var(--dende-t)}
+@media (max-width:700px){.ap{font-size:2.6vw}.ap-slide{padding:4.5em 1.4em 1em}.ap-metas,.ap-metas.n5,.ap-metas.n7{grid-template-columns:1fr;font-size:1em}.ap-nav{padding:0 1.4em 1.6em}.ap-quem-topo{flex-wrap:wrap;padding-right:0}.ap-resumo{flex-basis:100%}.ap-x{top:16px;right:16px}}
 </style>
 </head>
 <body>
 <div id="root"><p style="padding:40px 20px;font-family:system-ui">Abrindo…</p></div>
 <noscript>Este app precisa de JavaScript ligado.</noscript>
-<script type="module" src="app.js?v=202612160852"></script>
+<script type="module" src="app.js?v=202612160858"></script>
 </body>
 </html>

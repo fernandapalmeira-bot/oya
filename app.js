@@ -13,11 +13,18 @@ const corArea=a=>COR_AREA[a]||COR_AREA.Outra;
 const CORES=['var(--mar)','var(--dende)','var(--fita)','var(--sol)','var(--folha)'];
 const STATUS={nao_iniciada:['Não iniciada','s-neutro'],andamento:['Em andamento','s-info'],parte:['Parcialmente atingida','s-parte'],cumprida:['✓ Atingida','s-feito'],nao:['Não atingida','s-nao']};
 const OPC=['nao_iniciada','andamento','parte','cumprida'];
+STATUS.mudou=['Mudou de rumo','s-mudou'];
+const FINAIS=['cumprida','parte','nao','mudou'];
+const FIM_TXT={cumprida:'Realizada',parte:'Em parte',nao:'Não dessa vez',mudou:'Mudou de rumo'};
+const PONTO_FIM={cumprida:'var(--folha)',parte:'var(--sol)',nao:'var(--fita)',mudou:'var(--dende)'};
 const comecou=g=>!!g.antecipada||hoje()>=`${anoDe(g)}-01-01`;
 const stDe=g=>comecou(g)&&STATUS[g.status]?g.status:'nao_iniciada';
 const VIS={privada:'Só eu',algumas:'Algumas pessoas',grupo:'O grupo'};
 const anoDasMetas=()=>{const d=new Date();return d.getMonth()===11?d.getFullYear()+1:d.getFullYear()};
 const ANO=anoDasMetas();
+/* em dezembro, fecha-se o ano que termina; o gradil segue sendo o desse ano (o jogo começou em 2027) */
+const ANO_FECHA=new Date().getMonth()===11?ANO-1:null;
+const GRADIL_ANO=(new Date().getMonth()===11&&ANO-1>=2027)?ANO-1:ANO;
 const anoDe=g=>+g.ano||2027;
 const acomp=g=>g.acompanhar!==false;
 const iso=x=>x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0');
@@ -103,6 +110,7 @@ const metaRef=id=>doc(db,'metas',id);
 
 /* ---------- render ---------- */
 function render(){
+  if(S.ap&&S.fase==='app'){const f=document.activeElement?.id;root.innerHTML=vApres();document.body.classList.add('travado');S._gvAberta=false;const el=f&&document.getElementById(f);if(el)el.focus();else (root.querySelector('#b-approx:not([disabled])')||root.querySelector('#b-apvai')||root.querySelector('#b-apant'))?.focus({preventScroll:true});return}
   const a=document.activeElement,fid=a?.id,ss=a?.selectionStart,se=a?.selectionEnd;
   root.innerHTML=vTopo()+`<main>${S.erro?`<p class="aviso" role="alert">${esc(S.erro)} <button class="leve" id="x-erro">Fechar</button></p><div style="height:16px"></div>`:''}${S.ok?`<p class="aviso" style="background:var(--folha-c)">${esc(S.ok)} <button class="leve" id="x-ok">Fechar</button></p><div style="height:16px"></div>`:''}${vCorpo()}</main>`+vGaveta()+(S.toast?`<div class="toast" role="status">${esc(S.toast)}</div>`:'');
   const aberta=!!root.querySelector('.gaveta');document.body.classList.toggle('travado',aberta);
@@ -206,7 +214,8 @@ function vResumo(gs){if(!gs.length)return '';
 /* gaveta: abre por cima, com abas */
 function vGaveta(){
   let tit='',corpo='',cor='var(--mar)',ico='',icoBg='';
-  if(S.tab==='minhas'&&S.ce){tit='Como está? · '+nomeMes(mesAgora()).toLowerCase();cor='var(--dende)';corpo=vComoEsta()}
+  if(S.tab==='minhas'&&S.fa){tit='Fechar o '+ANO_FECHA;cor='var(--folha)';corpo=vFecha()}
+  else if(S.tab==='minhas'&&S.ce){tit='Como está? · '+nomeMes(mesAgora()).toLowerCase();cor='var(--dende)';corpo=vComoEsta()}
   else if((S.tab==='nos'||S.tab==='mural')&&S.aberta?.startsWith('m:')){const g=visiveis().find(x=>'m:'+x.id===S.aberta);if(!g)return '';tit=g.titulo;cor=corArea(g.area);ico=icoArea(g.area);corpo=vDetMural(g)}
   else if(S.tab==='anos'&&S.aberta?.startsWith('p:')){const pp=pessoasAnos().find(x=>'p:'+x.key===S.aberta);if(!pp)return '';tit=pp.nome;cor=corDe(pp.nome);ico=esc(ini(pp.nome));icoBg=corDe(pp.nome);corpo=vDetPessoa(pp)}
   else if(S.tab!=='minhas')return '';
@@ -299,7 +308,7 @@ function vRevisa(){const f=S.form,c=campos(f),lin=(r,v)=>v?`<tr><td class="meta"
 
 /* ---------- o gradil: cada passo amarra uma fita ---------- */
 const TOKEN_AREA={'Saúde e corpo':'folha','Trabalho':'sol','Dinheiro':'sol','Relações':'fitinha','Casa':'dende','Aprender':'mar','Viagem':'folha','Lazer':'dende','Espiritualidade':'fitinha','Outra':'mar'};
-const FITA_COR={mar:'var(--mar)',dende:'var(--dende)',fitinha:'var(--fitinha)',sol:'var(--sol)',folha:'var(--folha)'};
+const FITA_COR={mar:'var(--mar)',dende:'var(--dende)',fitinha:'var(--fita)',sol:'var(--sol)',folha:'var(--folha)'};
 const pessoasNoApp=()=>Math.max(1,Object.keys(S.perfis||{}).length);
 const mesAgora=()=>hoje().slice(0,7);
 const nomeMes=m=>{const s=new Date(+m.slice(0,4),+m.slice(5,7)-1,1).toLocaleDateString('pt-BR',{month:'long'});return s.charAt(0).toUpperCase()+s.slice(1)};
@@ -316,8 +325,8 @@ async function ganha(key){
   S.placar={...P,total:(P.total||0)+1,rompidas:(P.rompidas||0)+(rompe?1:0),cores:{...(P.cores||{}),[tk]:(P.cores?.[tk]||0)+1},meses:{...(P.meses||{}),[m]:(P.meses?.[m]||0)+1},pessoas:{...(P.pessoas||{}),[m]:(P.pessoas?.[m]||0)+(novoMes?1:0)}};
   S.toast=rompe?'Uma fita se rompeu: meta realizada!':'Uma fita amarrada no gradil do grupo';clearTimeout(S._tt);S._tt=setTimeout(()=>{S.toast=null;render()},2600);render();
   const bt=writeBatch(db);
-  bt.set(doc(db,'pontos',S.user.uid+'_'+ANO),{uid:S.user.uid,ano:ANO,total:increment(1),ev},{merge:true});
-  bt.set(doc(db,'placar',String(ANO)),{total:increment(1),cores:{[tk]:increment(1)},meses:{[m]:increment(1)},...(rompe?{rompidas:increment(1)}:{}),...(novoMes?{pessoas:{[m]:increment(1)}}:{})},{merge:true});
+  bt.set(doc(db,'pontos',S.user.uid+'_'+GRADIL_ANO),{uid:S.user.uid,ano:GRADIL_ANO,total:increment(1),ev},{merge:true});
+  bt.set(doc(db,'placar',String(GRADIL_ANO)),{total:increment(1),cores:{[tk]:increment(1)},meses:{[m]:increment(1)},...(rompe?{rompidas:increment(1)}:{}),...(novoMes?{pessoas:{[m]:increment(1)}}:{})},{merge:true});
   try{await bt.commit()}catch(e){console.warn('fita',e)}}
 /* desenha até 96 fitas, nas cores que o grupo usou, num arranjo que não muda a cada visita */
 function fitasDoGradil(){const P=S.placar||{},tot=P.total||0,mostra=Math.min(tot,96),cores=P.cores||{};
@@ -334,8 +343,8 @@ function vGradil(){const G=fitasDoGradil(),linhas=Math.max(2,Math.ceil(G.mostra/
 /* ---------- nós ---------- */
 function vNos(){const P=S.placar||{},m=mesAgora(),pm=P.pessoas?.[m]||0,np=pessoasNoApp(),eu=S.pontos?.total||0,tot=P.total||0,rp=P.rompidas||0;
   let h=`<div class="stack">`;
-  if(S.ano===ANO){
-    h+=`<div class="card stack"><div class="row" style="gap:8px"><h2 class="sp" style="margin:0">O gradil de ${ANO}</h2><span class="meta">${tot} fita${tot!==1?'s':''} · ${rp} rompida${rp!==1?'s':''}</span></div>${vGradil()}
+  if(S.ano===ANO||S.ano===GRADIL_ANO){
+    h+=`<div class="card stack"><div class="row" style="gap:8px"><h2 class="sp" style="margin:0">O gradil de ${GRADIL_ANO}</h2><span class="meta">${tot} fita${tot!==1?'s':''} · ${rp} rompida${rp!==1?'s':''}</span></div>${vGradil()}
       ${tot>96?`<p class="meta" style="margin:0">E mais ${tot-96} fitas amarradas.</p>`:''}${tot?'':'<p style="margin:0">O gradil ainda está vazio. A primeira fita pode ser sua.</p>'}
       <p class="meta" style="margin:0">Cada fita é um passo que alguém deu. Fita rompida é meta realizada: no Bonfim, é assim que o pedido se cumpre. Ninguém vê de quem é cada fita.</p>
       <details><summary>Como amarrar fitas</summary><ul class="ck">${FITAS_COMO.map(a=>`<li>${a}</li>`).join('')}</ul><p class="meta" style="margin:8px 0 0">Cada coisa amarra uma fita uma vez só. Fitas nunca se perdem, e dia em branco não tira nada. Metas “Só eu” também amarram fitas, sem dizer de quem.</p></details></div>
@@ -343,16 +352,20 @@ function vNos(){const P=S.placar||{},m=mesAgora(),pm=P.pessoas?.[m]||0,np=pessoa
     if(S.clubes?.length)h+=`<div class="card stack"><div class="row" style="gap:8px"><h3 class="sp" style="margin:0">Suas conversas de livro</h3><span class="meta">${S.clubes.length}</span></div><div>${S.clubes.map(c=>`<button class="linha-clube" data-clube="${esc(c.id)}"><span class="lombada" style="background:${FITA_COR[corLivro(c.id)]}"></span><span class="sp"><strong>${esc(c.titulo||'Livro')}</strong><br><span class="meta">${(c.membros||[]).length} pessoa${(c.membros||[]).length!==1?'s':''} na conversa</span></span><span aria-hidden="true">›</span></button>`).join('')}</div></div>`}
   return h+vMural()+'</div>'}
 /* ---------- épocas e o "Como está?" do mês ---------- */
-function epocaAtual(){const h=hoje(),y=+h.slice(0,4),mm=+h.slice(5,7);if(y<ANO||mm===1)return 'virada';if(mm===12)return 'revisar';return 'viver'}
+function epocaAtual(){const mm=+hoje().slice(5,7);if(mm===12)return 'revisar';if(mm===1)return 'virada';return 'viver'}
 const PONTO_ST={nao_iniciada:'var(--funda)',andamento:'var(--mar)',parte:'var(--sol)',cumprida:'var(--folha)'};
 const metasCE=()=>S.minhas.filter(g=>anoDe(g)===ANO&&comecou(g)).sort(porData);
 function vEpoca(gs){const e=epocaAtual(),m=mesAgora(),comec=gs.filter(comecou);
   const pill=(k,t)=>`<span class="ep${e===k?' on':''}"${e===k?' aria-current="true"':''}>${t}</span>`;
   let h=`<div class="epoca" role="group" aria-label="Época do ano">${pill('virada','Virada')}${pill('viver','Viver o ano')}${pill('revisar','Revisar')}</div>`;
+  const its=itensFecha(ANO_FECHA);
+  if(its.length){const ok=its.filter(x=>FINAIS.includes(x.st)).length,rp=its.filter(x=>x.st==='cumprida').length;
+    h+=ok<its.length?`<button class="cartao-ce cartao-fa" id="b-fa"><span class="ce-fitas" aria-hidden="true">${its.slice(0,3).map(x=>fitaSvg(corArea(x.area),14,36,x.st==='cumprida')).join('')}</span><span class="sp"><strong>Fechar o seu ${ANO_FECHA}</strong><br><span class="meta">${ok?`${ok} de ${its.length} já fechada${ok>1?'s':''}. `:''}Como terminou cada meta e, se quiser, uma frase sobre o que você viveu.</span></span><span class="seta" aria-hidden="true">›</span></button>`
+      :`<button class="cartao-ce feito" id="b-fa"><span class="sp"><strong>Seu ${ANO_FECHA} está fechado</strong><br><span class="meta">${rp===1?'1 fita rompida':rp+' fitas rompidas'}. Toque pra rever.</span></span><span class="seta" aria-hidden="true">›</span></button>`}
   if(comec.length){const feitas=comec.filter(g=>S.pontos?.ev?.[`ce:${g.id}:${m}`]).length;
     h+=feitas<comec.length?`<button class="cartao-ce" id="b-ce"><span class="ce-fitas" aria-hidden="true">${comec.slice(0,3).map(g=>fitaSvg(corArea(g.area),14,36)).join('')}</span><span class="sp"><strong>Como está? · ${nomeMes(m).toLowerCase()}</strong><br><span class="meta">Um minuto pra contar como andam ${comec.length===1?'sua meta':'suas '+comec.length+' metas'}. Cada uma amarra uma fita no gradil do grupo.</span></span><span class="seta" aria-hidden="true">›</span></button>`
       :`<div class="cartao-ce feito"><span class="sp"><strong>Como está? de ${nomeMes(m).toLowerCase()}: feito</strong><br><span class="meta">Suas fitas do mês já estão no gradil. Até o mês que vem.</span></span></div>`}
-  else if(e==='virada')h+=`<div class="cartao-ce"><span class="sp"><strong>Virada</strong><br><span class="meta">Tempo de escrever as metas de ${ANO}. Elas começam em 1º de janeiro, e o “Como está?” do mês aparece aqui.</span></span></div>`;
+  else if(e==='virada'||e==='revisar')h+=`<div class="cartao-ce"><span class="sp"><strong>${e==='virada'?'Virada':'Hora de escrever '+ANO}</strong><br><span class="meta">Tempo de escrever as metas de ${ANO}. Elas começam em 1º de janeiro, e o “Como está?” do mês aparece aqui.</span></span></div>`;
   return h}
 function vComoEsta(){const m=mesAgora(),gs=metasCE(),C=S.ce,i=C.i,n=gs.length;
   if(i>=n){const q=C.feitas;return `<div class="det stack" style="padding-top:12px"><div class="row" style="gap:6px" aria-hidden="true">${C.cores.map(c=>fitaSvg(c.cor,20,52,c.rompe)).join('')}</div><h3 style="margin:0">${q?`Pronto! ${q===1?'1 fita amarrada':q+' fitas amarradas'}`:'Tudo bem, fica pra depois'}</h3><p style="margin:0">${q?'Suas fitas já estão no gradil do grupo, junto com as do pessoal. Até o mês que vem.':'Você pode voltar quando quiser. Nada se perde.'}</p>${C.cores.some(c=>c.rompe)?'<p class="destaque" style="margin:0;padding:10px 14px;background:var(--folha-c);color:var(--folha-t)"><strong>Uma fita se rompeu: meta realizada!</strong></p>':''}<div class="row"><button class="pri" data-tab="nos">Ver o gradil do grupo</button><button class="leve" data-fecha>Fechar</button></div></div>`}
@@ -362,6 +375,80 @@ function vComoEsta(){const m=mesAgora(),gs=metasCE(),C=S.ce,i=C.i,n=gs.length;
     <p style="margin:0;font-weight:600">Como está essa meta?</p><div class="opcoes">${OPC.map(x=>`<button class="opcao" data-cesel="${x}" aria-pressed="${k===x}"><span class="ponto" style="background:${PONTO_ST[x]}"></span>${STATUS[x][0].replace(/^[✓✕] /,'')}</button>`).join('')}</div>
     <div class="row"><button class="leve" id="b-cepula">Pular</button><span class="sp"></span><button class="pri" id="b-cesegue">${i===n-1?'Terminar':'Próxima'}</button></div>
     <p class="meta" style="margin:0">Cada meta que você conta amarra uma fita no gradil do grupo. Ninguém vê de quem é cada fita.</p></div>`}
+/* ---------- dezembro: fechar o ano ---------- */
+function itensFecha(Y){if(!Y||!S.user)return [];const r=[];
+  for(const g of S.minhas.filter(g=>anoDe(g)===Y).sort(porData))r.push({k:'m:'+g.id,titulo:g.titulo,area:g.area,linha:linha(g),st:stDe(g),frase:g.fim?.frase||'',meta:g});
+  for(const a of S.arquivo.filter(a=>+a.ano===Y&&(a.para||[]).includes(S.email)).sort((a,b)=>(a.em||0)-(b.em||0)))
+    (a.metas||[]).forEach((g,i)=>r.push({k:'a:'+a.id+':'+i,titulo:g.titulo,area:g.area||'',linha:g.porque||'',st:a.estados?.[i]||g.status||'nao_iniciada',frase:a.frases?.[i]||'',arq:a,i}));
+  return r}
+const fimDe=st=>FINAIS.includes(st)?FIM_TXT[st]:'Sem resposta';
+const seloFim=st=>`<span class="selo ${FINAIS.includes(st)?STATUS[st][1]:'s-neutro'}">${fimDe(st)}</span>`;
+async function salvaFecha(){const F=S.fa,x=itensFecha(ANO_FECHA)[F?.i];if(!x)return;
+  const k=F.sel[x.k]||(FINAIS.includes(x.st)?x.st:null),fr=String(F.fr[x.k]??x.frase).trim().slice(0,200);
+  if((!k||k===x.st)&&fr===x.frase)return;
+  if(x.meta){const patch={fim:{frase:fr,em:Date.now()}};if(k)patch.status=k;await salvaMeta(x.meta.id,patch);if(k==='cumprida'||k==='parte')ganha(`sit:${x.meta.id}:${k}`)}
+  else{const a=x.arq,up={['frases.'+x.i]:fr};a.frases={...(a.frases||{}),[x.i]:fr};if(k){up['estados.'+x.i]=k;a.estados={...(a.estados||{}),[x.i]:k}}
+    await updateDoc(doc(db,'arquivo',a.id),up)}}
+function vFecha(){const Y=ANO_FECHA,its=itensFecha(Y),F=S.fa,n=its.length;
+  if(!n)return `<div class="det"><p>Nada pra fechar por aqui.</p></div>`;
+  if(F.i>=n){const rp=its.filter(x=>x.st==='cumprida').length;
+    return `<div class="det stack" style="padding-top:12px"><div class="row" style="gap:6px" aria-hidden="true">${its.slice(0,14).map(x=>fitaSvg(corArea(x.area),16,44,x.st==='cumprida')).join('')}</div><h3 style="margin:0">Seu ${Y} em fitas</h3>
+      <ul class="fa-lista">${its.map(x=>`<li><span class="fa-cor" style="background:${corArea(x.area)}"></span><span class="sp">${esc(x.titulo)}${x.frase?`<br><span class="meta">${esc(x.frase)}</span>`:''}</span>${seloFim(x.st)}</li>`).join('')}</ul>
+      <p style="margin:0">${rp===1?'1 fita rompida':rp+' fitas rompidas'} em ${Y}. As outras seguem com você, sem cobrança.</p>
+      <p class="meta" style="margin:0">No encontro, o ano de cada um passa na tela: entram as metas que estão abertas pro grupo, com a sua frase.</p>
+      <div class="row"><button class="leve" id="b-fa0">Rever</button><span class="sp"></span>${S.admin?'<button class="leve" data-apres="1">Modo apresentação</button>':''}<button class="pri" data-fecha>Pronto</button></div></div>`}
+  const x=its[F.i],k=F.sel[x.k]||(FINAIS.includes(x.st)?x.st:null),fr=F.fr[x.k]??x.frase;
+  return `<div class="det stack" style="padding-top:10px"><div class="row" style="gap:10px"><div class="bar sp"><i style="width:${Math.round(F.i/n*100)}%"></i></div><span class="meta">${F.i+1} de ${n}</span></div>
+    <div class="row" style="gap:12px;flex-wrap:nowrap;align-items:flex-start">${fitaSvg(corArea(x.area),18,44,k==='cumprida')}<div>${x.area?`<span class="meta">${esc(x.area)}</span>`:''}<h3 style="margin:0">${esc(x.titulo)}</h3>${x.linha?`<span class="meta">${esc(x.linha)}</span>`:''}</div></div>
+    <p style="margin:0;font-weight:600">Como terminou?</p>
+    <div class="opcoes">${FINAIS.map(s=>`<button class="opcao" data-fasel="${s}" aria-pressed="${k===s}"><span class="ponto" style="background:${PONTO_FIM[s]}"></span>${FIM_TXT[s]}</button>`).join('')}</div>
+    ${k==='cumprida'?'<p class="destaque" role="status" style="margin:0;padding:10px 14px;background:var(--folha-c);color:var(--folha-t)"><strong>A fita se rompeu. Pedido cumprido!</strong></p>':''}
+    <div><label for="fa-fr">Uma frase sobre o que você viveu (opcional)</label><textarea id="fa-fr" rows="2" maxlength="200" placeholder="Ex.: virou o meu momento do dia">${esc(fr)}</textarea></div>
+    <div class="row">${F.i?'<button class="leve" id="b-favolta">‹ Voltar</button>':''}<span class="sp"></span><button class="pri" id="b-fasegue">${F.i===n-1?'Fechar o ano':'Próxima'}</button></div>
+    <p class="meta" style="margin:0">A frase fica junto com a meta, pra quem pode ver essa meta.</p></div>`}
+
+/* ---------- modo apresentação (só a administradora): o ano de cada um, na tela do encontro ---------- */
+function anosApres(){return [...new Set([...S.arquivo.map(a=>+a.ano),...[...S.minhas,...visiveis()].filter(g=>g.vis==='grupo').map(anoDe)])].filter(y=>y&&y<=ANO).sort((a,b)=>b-a)}
+function pessoasApres(Y){const P={},add=(key,nome,ms)=>{if(!ms.length)return;(P[key]=P[key]||{key,nome,metas:[]}).metas.push(...ms)};
+  const vistos=new Set(),gs=[...S.minhas,...visiveis()].filter(g=>{if(vistos.has(g.id))return false;vistos.add(g.id);return g.vis==='grupo'&&anoDe(g)===Y});
+  const dono={};for(const g of gs)(dono[g.dono]=dono[g.dono]||[]).push(g);
+  for(const [u,ms] of Object.entries(dono)){const p=u===S.user.uid?S.perfil:S.perfis[u];add(p?.eh?'e:'+p.eh:'u:'+u,u===S.user.uid?(S.perfil?.apelido||'Você'):nomeUid(u),ms.sort(porData).map(g=>({titulo:g.titulo,area:g.area,st:stDe(g),frase:g.fim?.frase||''})))}
+  for(const a of S.arquivo.filter(a=>+a.ano===Y))add(a.eh?'e:'+a.eh:'n:'+a.nome,a.nome,(a.metas||[]).map((g,i)=>({titulo:g.titulo,area:g.area||'',st:a.estados?.[i]||g.status||'nao_iniciada',frase:a.frases?.[i]||''})));
+  return Object.values(P).sort((a,b)=>a.nome.localeCompare(b.nome,'pt'))}
+const TOKEN_COR=a=>FITA_COR[TOKEN_AREA[a]||'mar'];
+function abreApres(){const ys=anosApres(),Y=ANO_FECHA&&ys.includes(ANO_FECHA)?ANO_FECHA:ys[0];if(!Y){S.erro='Ainda não há metas abertas pro grupo pra apresentar.';render();return}
+  S.ap={ano:Y,k:-1,fora:{},sorteia:false,ordem:null};S.aberta=null;S.novo=false;S.fa=null;S.ce=null;render()}
+function slidesApres(){const A=S.ap,ps=pessoasApres(A.ano).filter(p=>!A.fora[p.key]);
+  if(A.ordem){const o=A.ordem;ps.sort((a,b)=>(o.indexOf(a.key)+1||999)-(o.indexOf(b.key)+1||999))}
+  return ['capa',...ps,'final']}
+function vApres(){const A=S.ap,Y=A.ano;
+  if(A.k<0){const ps=pessoasApres(Y),ys=anosApres();
+    return `<div class="ap-prep"><div class="card stack" style="max-width:640px;margin:0 auto"><div class="row"><div class="sp"><p class="rot">Encontro de fim de ano</p><h2 style="margin:0">Modo apresentação</h2></div><button class="leve" id="b-apsai">Sair</button></div>
+      <p class="meta" style="margin:0">Pra passar na TV ou no notebook, uma pessoa por vez. Entram as metas abertas pro grupo e as dos anos anteriores que você anotou. As “Só eu” e as que alguém abriu só pra você ficam de fora.</p>
+      ${ys.length>1?`<div class="row" role="group" aria-label="Ano" style="gap:6px">${ys.map(y=>`<button class="chip" data-apano="${y}" aria-pressed="${y===Y}">${y}</button>`).join('')}</div>`:''}
+      <fieldset class="ap-quem"><legend>Quem entra (${ps.filter(p=>!A.fora[p.key]).length} de ${ps.length})</legend>${ps.map(p=>`<label class="ap-p"><input type="checkbox" data-apquem="${esc(p.key)}"${A.fora[p.key]?'':' checked'}><span class="av mini" style="background:${corDe(p.nome)}">${esc(ini(p.nome))}</span><span class="sp">${esc(p.nome)}</span><span class="meta">${p.metas.length} meta${p.metas.length!==1?'s':''}</span></label>`).join('')||'<p class="meta">Ninguém com metas nesse ano.</p>'}</fieldset>
+      <label class="ap-p"><input type="checkbox" id="ap-sorteia"${A.sorteia?' checked':''}><span class="sp">Sortear a ordem das pessoas</span></label>
+      <div class="row"><span class="sp"></span><button class="pri" id="b-apvai"${ps.some(p=>!A.fora[p.key])?'':' disabled'}>Começar</button></div>
+      <p class="meta" style="margin:0">Na apresentação: setas do teclado ou os botões pra passar, Esc pra sair.</p></div></div>`}
+  const sl=slidesApres(),k=Math.min(A.k,sl.length-1),cur=sl[k],todas=sl.filter(x=>typeof x==='object').flatMap(p=>p.metas);
+  let corpo='';
+  if(cur==='capa'){const np=sl.length-2,rp=todas.filter(m=>m.st==='cumprida').length;let sd=11;const rnd=()=>(sd=(sd*9301+49297)%233280)/233280;
+    corpo=`<div class="ap-capa"><p class="ap-rot">Encontro de fim de ano</p><h1 class="ap-h1">Nosso ${Y} em fitas</h1>
+      <div class="ap-gradil" aria-hidden="true">${todas.slice(0,120).map(m=>`<span style="transform:rotate(${Math.round(rnd()*12-6)}deg)">${fitaSvg(TOKEN_COR(m.area),20,52,m.st==='cumprida')}</span>`).join('')}</div>
+      <p class="ap-lead">${np} pessoa${np!==1?'s':''}, ${todas.length} meta${todas.length!==1?'s':''} e ${rp} fita${rp!==1?'s':''} rompida${rp!==1?'s':''}. Bora ver o ano de cada um.</p></div>`}
+  else if(cur==='final')corpo=`<div class="ap-fim"><p class="ap-rot">E agora</p><h1 class="ap-h1">Que venha ${Y+1}</h1><p class="ap-lead">A partir de hoje, cada um já pode escrever as metas de ${Y+1}. As de ${Y} ficam guardadas em Anos.</p></div>`;
+  else{const p=cur,rp=p.metas.filter(m=>m.st==='cumprida').length,n=p.metas.length;
+    corpo=`<div class="ap-pessoa"><div class="ap-quem-topo"><span class="ap-av" style="background:${corDe(p.nome)}">${esc(ini(p.nome))}</span><div class="sp"><p class="ap-rot">O ano de</p><h1 class="ap-nome">${esc(p.nome)}</h1></div><span class="ap-resumo">${rp===1?'1 fita rompida':rp+' fitas rompidas'}</span></div>
+      <div class="ap-metas${n>4?' n5':''}${n>6?' n7':''}${n>9?' n10':''}">${p.metas.map(m=>`<div class="ap-meta"><span class="ap-barra" style="background:${corArea(m.area)}"></span><div class="sp"><div class="ap-mtopo"><strong>${esc(m.titulo)}</strong>${seloFim(m.st)}</div>${m.frase?`<p class="ap-frase">${esc(m.frase)}</p>`:''}</div></div>`).join('')}</div></div>`}
+  return `<div class="ap" role="region" aria-roledescription="apresentação" aria-label="O ano de ${Y}"><div class="fitas" aria-hidden="true"><i style="flex:3;background:var(--mar)"></i><i style="flex:1.4;background:var(--borda)"></i><i style="flex:2;background:var(--dende)"></i><i style="flex:1;background:var(--sol)"></i><i style="flex:2.4;background:var(--folha)"></i></div>
+    <div class="ap-ano" aria-hidden="true">${Y}</div><button class="ap-x leve" id="b-apsai" aria-label="Sair da apresentação">Sair</button>
+    <div class="ap-slide" aria-live="polite">${corpo}</div>
+    <div class="ap-nav"><button class="ap-b" id="b-apant" aria-label="Anterior"${k?'':' disabled'}>‹</button><div class="ap-pontos" aria-hidden="true">${sl.map((_,i)=>`<span class="${i===k?'on':''}"></span>`).join('')}</div><span class="sr-only">${k+1} de ${sl.length}</span><button class="ap-b pri" id="b-approx" aria-label="Próximo"${k<sl.length-1?'':' disabled'}>›</button></div></div>`}
+function apPassa(d){const A=S.ap;if(!A||A.k<0)return;const n=slidesApres().length;A.k=Math.max(0,Math.min(n-1,A.k+d));render()}
+function apSai(){S.ap=null;try{if(document.fullscreenElement)document.exitFullscreen()}catch{}render()}
+document.addEventListener('keydown',e=>{if(!S.ap||S.ap.k<0||e.target.closest?.('input,textarea,select'))return;
+  if(['ArrowRight','PageDown',' '].includes(e.key)){e.preventDefault();apPassa(1)}else if(['ArrowLeft','PageUp'].includes(e.key)){e.preventDefault();apPassa(-1)}else if(e.key==='Escape'){e.preventDefault();apSai()}});
+
 /* ---------- metas prontas ---------- */
 const MODELOS=[['livros','Ler livros','Lazer','Estante e clube do livro',{t:'Ler mais livros',tipo:'frequencia',freq:'mes',vezes:1}],
   ['ativ','Atividade física','Saúde e corpo','Registro de treinos',{t:'Fazer atividade física',tipo:'frequencia',freq:'semana',vezes:3}],
@@ -442,7 +529,7 @@ function vDetMural(g){const st=STATUS[stDe(g)],eu=g.dono===S.user.uid,ls=ehLivro
     ${eu?`<section><p class="meta" style="margin:0">Pra mexer nessa meta, abra em “Minhas metas”.</p></section>`:`<section><button class="cheer" data-apoia="${esc(g.id)}" aria-pressed="${apoiando(g)}">${apoiando(g)?'Você está apoiando':'Apoiar essa meta'}</button><p class="meta" style="margin:8px 0 0">Só ${esc(nomeUid(g.dono))} vê quem apoiou. Ninguém vê contagem.</p></section>`}</div>`}
 
 /* ---------- ano a ano ---------- */
-const SEG=[['cumprida','var(--folha)','atingida'],['parte','var(--sol)','parcialmente atingida'],['andamento','var(--mar)','em andamento'],['nao_iniciada','var(--funda)','não iniciada'],['nao','var(--fita)','não atingida']];
+const SEG=[['cumprida','var(--folha)','atingida'],['parte','var(--sol)','parcialmente atingida'],['andamento','var(--mar)','em andamento'],['nao_iniciada','var(--funda)','não iniciada'],['nao','var(--fita)','não atingida'],['mudou','var(--dende)','mudou de rumo']];
 const conta=(ms,k)=>ms.filter(g=>stDe(g)===k).length;
 const pilha=ms=>`<div class="pilha" style="margin-top:8px" role="img" aria-label="${SEG.map(([k,,t])=>conta(ms,k)+' '+t).join(', ')}">${SEG.map(([k,c])=>conta(ms,k)?`<i style="flex:${conta(ms,k)};background:${c}"></i>`:'').join('')}</div>`;
 const resumo=ms=>`${conta(ms,'cumprida')} de ${ms.length} atingida${conta(ms,'cumprida')!==1?'s':''}${conta(ms,'parte')?` · ${conta(ms,'parte')} em parte`:''}`;
@@ -459,7 +546,10 @@ function pessoasAnos(){
   const ps=Object.values(P);ps.forEach(p=>{if(p.key===meuKey)p.eu=true});
   return ps.sort((a,b)=>(b.eu?1:0)-(a.eu?1:0)||a.nome.localeCompare(b.nome,'pt'))}
 function vAnos(){
-  const ps=pessoasAnos();if(!ps.length)return `<div class="card vazio"><p class="rot">Ano a ano</p><p class="big">O comparativo aparece aqui.</p></div>`;
+  const ps=pessoasAnos(),apr=S.admin?`<div class="card row" style="gap:12px"><div class="sp"><strong>Modo apresentação</strong><br><span class="meta">Pro encontro de fim de ano: o ano de cada um na tela, uma pessoa por vez.</span></div><button class="pri" data-apres="1">Abrir</button></div>`:'';
+  if(apr&&ps.length)return `<div class="stack">${apr}${vAnosCorpo(ps)}</div>`;
+  return vAnosCorpo(ps)}
+function vAnosCorpo(ps){if(!ps.length)return `<div class="card vazio"><p class="rot">Ano a ano</p><p class="big">O comparativo aparece aqui.</p></div>`;
   const anos=[...new Set(ps.flatMap(p=>Object.keys(p.anos)))].sort();
   return `<div class="stack"><div class="resumo"><strong>O grupo ano a ano</strong>
     <div class="anos-grupo">${anos.map(y=>{const ms=ps.flatMap(p=>p.anos[y]||[]),n=ps.filter(p=>p.anos[y]).length;return `<div class="ano-card">${anelAno(ms)}<div><strong class="ano-y">${y}</strong><br><span class="meta">${n} pessoa${n>1?'s':''} · ${ms.length} metas</span><br><span class="meta">${resumo(ms)}</span></div></div>`}).join('')}</div>
@@ -528,9 +618,10 @@ root.addEventListener('input',e=>{const t=e.target,id=t.id||'';
   else if(id.startsWith('ck-'))S.ckDraft[id.slice(3)]=t.value;else if(id.startsWith('dn-'))S.diaDraft[id.slice(3)]=t.value;
   else if(id==='sg-t')S.sug.t=t.value;else if(id.startsWith('sr-'))S.sugResp[id.slice(3)]=t.value;
   else if(id.startsWith('sb-'))S.subDraft[id.slice(3)]=t.value;else if(id.startsWith('rs-'))S.resp[id.slice(3)]=t.value;
-  else if(id==='lv-t'&&S.lv)S.lv.t=t.value;else if(id==='lv-a'&&S.lv)S.lv.a=t.value;else if(id==='pp-t')S.papoDraft=t.value;
+  else if(id==='lv-t'&&S.lv)S.lv.t=t.value;else if(id==='lv-a'&&S.lv)S.lv.a=t.value;else if(id==='pp-t')S.papoDraft=t.value;else if(id==='fa-fr'&&S.fa){const x=itensFecha(ANO_FECHA)[S.fa.i];if(x)S.fa.fr[x.k]=t.value}
   else if(t.dataset.pg){const o=document.getElementById('pgv-'+t.dataset.pg);if(o)o.textContent=t.value+'%'}});
 root.addEventListener('change',e=>{const t=e.target;
+  if(t.dataset.apquem&&S.ap){S.ap.fora[t.dataset.apquem]=!t.checked;render();return}if(t.id==='ap-sorteia'&&S.ap){S.ap.sorteia=t.checked;return}
   if(t.id==='lv-c'&&S.lv){S.lv.c=t.checked;return}if(t.id==='pp-sp'){S.papoSp=t.checked;return}
   if(t.dataset.f){const o=FK(t.closest('[data-fk]')?.dataset.fk);if(o){o[t.dataset.f]=valorF(t);if(t.dataset.rr!==undefined||t.type==='checkbox')render()}return}
   if(t.dataset.pg)salvaMeta(t.dataset.pg,{progresso:+t.value});else if(t.dataset.st){if(t.value==='parte'||t.value==='cumprida')ganha(`sit:${t.dataset.st}:${t.value}`,t.value==='cumprida'?10:5);salvaMeta(t.dataset.st,{status:t.value})}
@@ -559,12 +650,26 @@ root.addEventListener('submit',async e=>{e.preventDefault();const f=e.target;
     const ae=normEmail($('#aq-e').value);await setDoc(doc(db,'arquivo',novoId()),{nome:$('#aq-n').value.trim(),ano:+$('#aq-y').value,metas:ms,visivel:false,em:Date.now(),...(ae?{eh:await hashEmail(ae)}:{})});S.ok='Metas antigas adicionadas.';render()}
   }catch(err){falha(err)}});
 const confirmaTroca=()=>{if(S._trocaOk&&Date.now()-S._trocaOk<6000){S._trocaOk=0;return true}S._trocaOk=Date.now();S.ok='Toque de novo em “Trocar o link” pra confirmar. O link antigo vai parar de funcionar.';render();return false};
-const fechaGaveta=()=>{S.aberta=null;S.novo=false;S.form=null;S.ped=null;S.aba=null;S.ce=null;S.lv=null;S.lvAberto=null;fechaPapo();render()};
+const fechaGaveta=()=>{S.fa=null;S.aberta=null;S.novo=false;S.form=null;S.ped=null;S.aba=null;S.ce=null;S.lv=null;S.lvAberto=null;fechaPapo();render()};
 root.addEventListener('click',e=>{if(e.target.closest('[data-fecha]')){e.stopImmediatePropagation();fechaGaveta()}},true);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&root.querySelector('.gaveta')){e.preventDefault();fechaGaveta()}});
 root.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
   try{
-  if(d.tab){S.tab=d.tab;S.aberta=null;S.novo=false;S.ped=null;S.aba=null;S.ce=null;S.lv=null;S.lvAberto=null;fechaPapo();render();scrollTo(0,0)}
+  if(d.tab){S.tab=d.tab;S.fa=null;S.aberta=null;S.novo=false;S.ped=null;S.aba=null;S.ce=null;S.lv=null;S.lvAberto=null;fechaPapo();render();scrollTo(0,0)}
+  /* fechar o ano */
+  else if(b.id==='b-fa'){const its=itensFecha(ANO_FECHA),pend=its.findIndex(x=>!FINAIS.includes(x.st));S.fa={i:pend<0?its.length:pend,sel:{},fr:{}};S.aberta=null;S.novo=false;S.ce=null;render()}
+  else if(d.fasel){const x=itensFecha(ANO_FECHA)[S.fa?.i];if(x){const ta=document.getElementById('fa-fr');if(ta)S.fa.fr[x.k]=ta.value;S.fa.sel[x.k]=d.fasel;render()}}
+  else if(b.id==='b-fasegue'||b.id==='b-favolta'){const ta=document.getElementById('fa-fr'),x=itensFecha(ANO_FECHA)[S.fa.i];if(ta&&x)S.fa.fr[x.k]=ta.value;
+    b.disabled=true;await salvaFecha();S.fa.i+=b.id==='b-fasegue'?1:-1;render();document.querySelector('.gaveta')?.scrollTo?.(0,0)}
+  else if(b.id==='b-fa0'){S.fa={i:0,sel:{},fr:{}};render()}
+  /* modo apresentação */
+  else if(d.apres){fechaPapo();abreApres()}
+  else if(b.id==='b-apsai'){apSai()}
+  else if(d.apano){S.ap.ano=+d.apano;S.ap.fora={};render()}
+  else if(b.id==='b-apvai'){const A=S.ap;if(A.sorteia){const ks=pessoasApres(A.ano).map(p=>p.key);for(let i=ks.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[ks[i],ks[j]]=[ks[j],ks[i]]}A.ordem=ks}else A.ordem=null;
+    A.k=0;try{document.documentElement.requestFullscreen?.().catch(()=>{})}catch{}render()}
+  else if(b.id==='b-apant'){apPassa(-1)}
+  else if(b.id==='b-approx'){apPassa(1)}
   /* "Como está?" do mês */
   else if(b.id==='b-ce'){S.ce={i:0,esc:{},feitas:0,cores:[]};S.aberta=null;S.novo=false;render()}
   else if(d.cesel){const g=metasCE()[S.ce?.i];if(g){S.ce.esc[g.id]=d.cesel;render()}}
@@ -695,8 +800,8 @@ function ligar(){
   else{const junta=()=>{const m=new Map([...(S._arqG||[]),...(S._arqP||[])].map(a=>[a.id,a]));S.arquivo=[...m.values()];render()};
     subs.push(onSnapshot(query(collection(db,'arquivo'),where('visivel','==',true)),sn=>{S._arqG=lista(sn);junta()},falha));
     subs.push(onSnapshot(query(collection(db,'arquivo'),where('para','array-contains',S.email)),sn=>{S._arqP=lista(sn);junta()},falha))}
-  subs.push(onSnapshot(doc(db,'placar',String(ANO)),sn=>{S.placar=sn.exists()?sn.data():null;render()},e=>console.warn('placar',e)));
-  subs.push(onSnapshot(doc(db,'pontos',uid+'_'+ANO),sn=>{S.pontos=sn.exists()?sn.data():null;render()},e=>console.warn('pontos',e)));
+  subs.push(onSnapshot(doc(db,'placar',String(GRADIL_ANO)),sn=>{S.placar=sn.exists()?sn.data():null;render()},e=>console.warn('placar',e)));
+  subs.push(onSnapshot(doc(db,'pontos',uid+'_'+GRADIL_ANO),sn=>{S.pontos=sn.exists()?sn.data():null;render()},e=>console.warn('pontos',e)));
   subs.push(onSnapshot(query(collection(db,'clube'),where('membros','array-contains',uid)),sn=>{S.clubes=lista(sn);render()},e=>console.warn('clubes',e)));
   if(S.admin)subs.push(onSnapshot(doc(db,'config','convite'),sn=>{S.convite=sn.exists()?sn.data():null;render()},e=>console.warn('convite',e)));
   subs.push(onSnapshot(query(collection(db,'sugestoes'),where('dono','==',uid)),sn=>{S.minhasSug=lista(sn);render()},falha));
