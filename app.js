@@ -104,7 +104,9 @@ const metaRef=id=>doc(db,'metas',id);
 /* ---------- render ---------- */
 function render(){
   const a=document.activeElement,fid=a?.id,ss=a?.selectionStart,se=a?.selectionEnd;
-  root.innerHTML=vTopo()+`<main>${S.erro?`<p class="aviso" role="alert">${esc(S.erro)} <button class="leve" id="x-erro">Fechar</button></p><div style="height:16px"></div>`:''}${S.ok?`<p class="aviso" style="background:var(--folha-c)">${esc(S.ok)} <button class="leve" id="x-ok">Fechar</button></p><div style="height:16px"></div>`:''}${vCorpo()}</main>`;
+  root.innerHTML=vTopo()+`<main>${S.erro?`<p class="aviso" role="alert">${esc(S.erro)} <button class="leve" id="x-erro">Fechar</button></p><div style="height:16px"></div>`:''}${S.ok?`<p class="aviso" style="background:var(--folha-c)">${esc(S.ok)} <button class="leve" id="x-ok">Fechar</button></p><div style="height:16px"></div>`:''}${vCorpo()}</main>`+vGaveta();
+  const aberta=!!root.querySelector('.gaveta');document.body.classList.toggle('travado',aberta);
+  if(aberta&&!S._gvAberta){S._gvAberta=true;if(!fid||!document.getElementById(fid)){const x=document.querySelector(S.novo?'#novo-t':'#gv-x');x?.focus({preventScroll:true});return}}else if(!aberta){if(S._gvAberta&&S._gvVolta){document.querySelector(`[data-abre="${CSS.escape(S._gvVolta)}"]`)?.focus({preventScroll:true})}S._gvAberta=false}
   if(fid){const el=document.getElementById(fid);if(el){el.focus();try{if(ss!=null)el.setSelectionRange(ss,se)}catch{}}}
 }
 function vTopo(){
@@ -147,8 +149,7 @@ function vMinhas(){
   if(S.pendente?.metas?.length)h+=`<div class="card destaque quente stack"><div><p class="rot" style="color:var(--dende-t)">Metas anotadas pra você</p><h3>Quem organiza anotou ${S.pendente.metas.length} meta${S.pendente.metas.length>1?'s':''} sua${S.pendente.metas.length>1?'s':''}</h3></div><ul class="ck">${S.pendente.metas.map(g=>`<li><strong>${esc(g.titulo)}</strong>${g.porque?`<br><span class="meta">${esc(g.porque)}</span>`:''}</li>`).join('')}</ul><p class="meta" style="margin:0">Elas entram como “Só eu”, com a data de hoje. Se alguma estiver errada, você ajusta depois, e o app guarda a versão original.</p><div><button class="pri" id="b-importa">Trazer pras minhas metas</button></div></div>`;
   const podeNova=S.ano===ANO;
   if(!gs.length&&!S.novo)h+=podeNova?`<div class="card vazio"><p class="rot">Comece por aqui</p><p class="big">Qual é a primeira meta do seu ${S.ano}?</p><p class="meta" style="max-width:52ch">Pode ser grande ou pequena. Dá pra incluir metas novas ao longo do ano, e cada uma guarda a data em que entrou.</p><div style="height:12px"></div><button class="pri" id="b-novo">Escrever minha primeira meta</button></div>`:`<div class="card vazio"><p class="big">Nenhuma meta sua em ${S.ano}.</p></div>`;
-  h+=gs.map(vGoal).join('');
-  if(S.novo)h+=S.form?.rev?vRevisa():vForm();else if(gs.length&&podeNova)h+=`<div><button class="pri" id="b-novo">+ Nova meta</button></div>`;
+  if(gs.length){const vis=S.filtro?gs.filter(g=>g.area===S.filtro):gs;h+=vResumo(gs)+`<div class="tiles">${vis.map(vTile).join('')}${podeNova?`<button class="tile tile-nova" id="b-novo"><span aria-hidden="true">＋</span>Nova meta</button>`:''}</div>`}
   const cnt=v=>gs.filter(g=>g.vis===v).length;
   if(gs.length)h+=`<p class="meta">${gs.length} meta${gs.length>1?'s':''} · ${cnt('grupo')} pro grupo · ${cnt('algumas')} pra algumas pessoas · ${cnt('privada')} só sua${cnt('privada')!==1?'s':''}. <button class="leve" id="b-aviso-ver" style="min-height:32px;padding:0 4px">Sobre privacidade</button></p>`;
   h+=vSugestao();
@@ -169,25 +170,71 @@ function vGoal(g){
     <span class="row"><span class="sp gt">${esc(g.titulo)}</span>${selo}</span>
     ${p!=null?`<span class="row"><span class="bar" aria-hidden="true"><i style="width:${p}%"></i></span><span class="num">${p}%</span></span>`:''}
     <span class="row meta"><span class="area">${esc(g.area)}</span><span>${esc(linha(g))}</span><span class="sp"></span>${pd?`<span class="selo s-parte">${pd.estado==='recusado'?'Pedido respondido':'Ajuste pedido'}</span>`:''}<span class="selo ${st[1]}">${st[0]}</span></span></button>${ab?vDet(g):''}</article>`}
+/* ---------- metas em blocos + gaveta ---------- */
+const ICO_AREA={'Saúde e corpo':'🌿','Trabalho':'💼','Dinheiro':'🪙','Relações':'💞','Casa':'🏡','Aprender':'📚','Viagem':'✈️','Lazer':'🎈','Espiritualidade':'🕯️','Outra':'✨'};
+const icoArea=a=>ICO_AREA[a]||ICO_AREA.Outra;
+const VIS_ICO={grupo:['👥','Pro grupo'],algumas:['👀','Algumas pessoas'],privada:['🔒','Só eu']};
+const feitoHoje=g=>(g.checkins||[]).some(c=>c.d===hoje());
+/* o que o anel mostra: fração de 0 a 1 e o texto do meio */
+function anel(g){const t=tipoDe(g);
+  if(!comecou(g))return {f:0,txt:'jan',sub:'começa'};
+  if(t==='frequencia'){const f=freqDe(g),v=vezesDe(g),ds=new Set((g.checkins||[]).map(c=>c.d)),h=hoje();
+    const i0=f==='dia'?h:f==='semana'?inicioSem(h):h.slice(0,8)+'01',n=[...ds].filter(d=>d>=i0&&d<=h).length;
+    return {f:Math.min(1,n/v),txt:f==='dia'?(n?'✓':'·'):`${n}/${v}`,sub:f==='dia'?'hoje':f==='semana'?'semana':'mês'}}
+  if(t==='deixar'){const m=hoje().slice(0,7),n=(g.checkins||[]).filter(c=>c.d.startsWith(m)).length,dias=+hoje().slice(8,10);
+    return {f:Math.min(1,n/dias),txt:String(n),sub:n===1?'dia':'dias'}}
+  if(t==='quantidade')return {f:Math.min(1,(g.conta||0)/(g.alvo||1)),txt:`${g.conta||0}`,sub:`de ${g.alvo||'?'}`};
+  if(t==='etapas'){const s=g.subtarefas||[],k=s.filter(x=>x.f).length;return {f:s.length?k/s.length:0,txt:`${k}/${s.length}`,sub:'etapas'}}
+  const p=g.progresso||0;return {f:p/100,txt:`${p}%`,sub:''}}
+function svgAnel(a){const r=26,c=2*Math.PI*r,o=c*(1-a.f);
+  return `<span class="anel" aria-hidden="true"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="${r}" class="anel-f"/><circle cx="32" cy="32" r="${r}" class="anel-p" stroke-dasharray="${c.toFixed(1)}" stroke-dashoffset="${o.toFixed(1)}"/></svg><span class="anel-t"><b>${esc(a.txt)}</b>${a.sub?`<small>${esc(a.sub)}</small>`:''}</span></span>`}
+/* botão rápido no bloco */
+function acaoRapida(g){const t=tipoDe(g),id=esc(g.id);
+  if(!comecou(g)||t==='etapas'||!acomp(g))return '';
+  if(t==='quantidade')return `<button class="tile-acao" data-conta="${id}|1" aria-label="Somar 1 em ${esc(g.titulo)}">+1</button>`;
+  const on=feitoHoje(g);return `<button class="tile-acao${on?' on':''}" data-hoje="${id}" aria-pressed="${on}" aria-label="${t==='deixar'?'Consegui hoje':'Fiz hoje'}: ${esc(g.titulo)}">${on?'✓ hoje':(t==='deixar'?'Consegui':'Fiz hoje')}</button>`}
+function vTile(g){const st=STATUS[stDe(g)],a=anel(g),[vi,vt]=VIS_ICO[g.vis]||VIS_ICO.privada,pd=S.meusPed[g.id];
+  return `<article class="tile" style="--cor:${corArea(g.area)}"><button class="tile-abre" data-abre="${esc(g.id)}" aria-haspopup="dialog">
+    <span class="tile-topo"><span class="tile-ico" aria-hidden="true">${icoArea(g.area)}</span><span class="tile-area">${esc(g.area)}</span><span class="tile-vis" title="${vt}" aria-label="${vt}">${vi}</span></span>
+    <span class="tile-meio">${svgAnel(a)}<span class="tile-tit">${esc(g.titulo)}</span></span>
+    <span class="tile-pe"><span class="selo ${st[1]}">${st[0]}</span>${pd?'<span class="selo s-parte">Pedido</span>':''}</span></button>${acaoRapida(g)}</article>`}
+function vResumo(gs){if(!gs.length)return '';
+  const tot=gs.length,c=k=>gs.filter(g=>stDe(g)===k).length,seg=[['cumprida','var(--folha)'],['parte','var(--sol)'],['andamento','var(--mar)'],['nao_iniciada','var(--funda)']];
+  const areas=[...new Set(gs.map(g=>g.area))];
+  return `<div class="resumo"><div class="row" style="gap:8px"><strong class="sp">Seu ${S.ano}</strong><span class="meta">${tot} meta${tot>1?'s':''}</span></div>
+  <div class="pilha" style="margin-top:8px" role="img" aria-label="${seg.map(([k])=>`${c(k)} ${STATUS[k][0].replace(/^[✓✕] /,'').toLowerCase()}`).join(', ')}">${seg.filter(([k])=>c(k)).map(([k,cor])=>`<i style="flex:${c(k)};background:${cor}"></i>`).join('')}</div>
+  ${areas.length>1?`<div class="chips" role="group" aria-label="Filtrar por área"><button class="chip" data-filtro="" aria-pressed="${!S.filtro}">Todas</button>${areas.map(a=>`<button class="chip" data-filtro="${esc(a)}" aria-pressed="${S.filtro===a}" style="--cor:${corArea(a)}">${icoArea(a)} ${esc(a)}</button>`).join('')}</div>`:''}</div>`}
+/* gaveta: abre por cima, com abas */
+function vGaveta(){
+  if(S.tab!=='minhas')return '';
+  let tit='',corpo='',cor='var(--mar)',ico='';
+  if(S.novo){tit=S.form?.rev?'Confira antes de enviar':'Nova meta';corpo=S.form?.rev?vRevisa():vForm()}
+  else{const g=acha(S.aberta);if(!g)return '';tit=g.titulo;cor=corArea(g.area);ico=icoArea(g.area);corpo=vDet(g)}
+  return `<div class="veu${S._gvAberta?'':' entra'}" data-fecha></div><section class="gaveta${S._gvAberta?'':' entra'}" role="dialog" aria-modal="true" aria-labelledby="gv-t" style="--cor:${cor}">
+    <div class="gv-topo"><span class="gv-puxa" aria-hidden="true"></span><div class="row" style="gap:10px;flex-wrap:nowrap">${ico?`<span class="tile-ico" aria-hidden="true">${ico}</span>`:''}<h2 id="gv-t" class="sp" style="margin:0;color:var(--tinta)">${esc(tit)}</h2><button class="leve" id="gv-x" data-fecha aria-label="Fechar">✕</button></div></div>
+    <div class="gv-corpo">${corpo}</div></section>`}
 function vDet(g){const id=g.id,t=tipoDe(g),usaCal=['uma','frequencia','deixar'].includes(t),ini=comecou(g);
-  let h=`<div class="det"><p class="meta" style="margin:0">${esc(resumoTipo(g))} · incluída em ${esc(quando(g.criada))}${g.ajustada?` · ajustada em ${esc(quando(g.ajustada))}`:''}</p>`;
-  if(g.porque)h+=`<p style="margin:8px 0 0"><strong>Detalhes:</strong> ${esc(g.porque)}</p>`;
-  h+=vHist(g);
-  if(!ini)h+=`<section><h2>Começa em 1º de janeiro</h2><p style="margin:0">Essa é uma meta de ${anoDe(g)}. Até lá, ela fica como “Não iniciada”, e dá pra ir planejando nas ${t==='etapas'?'etapas':'subtarefas'}. O calendário${t==='quantidade'?', o contador':''} e a situação aparecem em janeiro.</p><p class="meta" style="margin:8px 0 0">Se você já quer começar, pode antecipar. O app registra a data em que você começou.</p><div style="margin-top:10px"><button class="leve" data-antecipa="${esc(id)}">Começar agora</button></div></section>`;
-  if(ini&&t!=='etapas'&&!acomp(g))h+=`<section><p style="margin:0">Você escolheu não acompanhar essa meta pelo app. Ela fica aqui pra você revisar no fim do ano.</p><div style="margin-top:10px"><button class="leve" data-acomp="${esc(id)}|1">Quero que o app me ajude nessa meta</button></div></section>`;
-  if(ini&&t==='quantidade'&&acomp(g))h+=`<section><h2>Contador</h2><div class="row"><button class="leve" data-conta="${esc(id)}|-1" aria-label="Tirar um" ${(g.conta||0)<=0?'disabled':''}>−1</button><span class="big" style="min-width:8ch;text-align:center"><strong>${g.conta||0}</strong> de ${g.alvo||'?'}${g.unid?' '+esc(g.unid):''}</span><button class="quente" data-conta="${esc(id)}|1">+1</button></div>${(g.conta||0)>=(g.alvo||1)?'<p class="destaque" style="margin:12px 0 0;padding:10px 14px">Você chegou ao número. Se quiser, marque a situação como atingida.</p>':''}<div style="margin-top:10px"><button class="leve" data-acomp="${esc(id)}|0">Parar de acompanhar essa meta</button></div></section>`;
-  if(ini&&usaCal&&acomp(g)){const deixar=t==='deixar';
-    h+=`<section><div class="row"><h2 class="sp" style="margin:0">Calendário</h2>${(g.checkins||[])[0]?.d===hoje()?`<span class="selo s-feito">✓ ${deixar?'Conseguiu hoje':'Feito hoje'}</span>`:''}</div>
-    <p class="meta">${deixar?'Marque os dias em que você conseguiu. Os outros dias ficam em branco, sem marca de erro.':'Toque num dia pra marcar o que você fez. Tocando de novo, dá pra escrever o que foi ou desmarcar.'}</p>
-    <div class="row"><input id="ck-${esc(id)}" maxlength="200" placeholder="${deixar?'Uma nota sobre o dia (opcional)':'O que você fez hoje (opcional)'}" value="${esc(S.ckDraft[id]||'')}" style="flex:1 1 200px"><button class="quente" data-ck="${esc(id)}">${deixar?'Consegui hoje':'Fiz hoje'}</button></div>
-    ${t==='frequencia'?`<div class="semana"><strong>${esc(periodo(g))}</strong> · seu ritmo: ${esc(ritmoDe(g))}</div>`:''}${g.prazo?`<div class="semana">${esc(prazoTxt(g.prazo))}</div>`:''}${vCal(g,true)}<div style="margin-top:10px"><button class="leve" data-acomp="${esc(id)}|0">Parar de acompanhar essa meta</button></div></section>`}
-  h+=vSubs(g);
-  h+=`<section><h2>Situação</h2><p class="meta" style="margin:-4px 0 10px">Só você vê o progresso, o calendário e as subtarefas. Quem pode ver a meta enxerga só a situação.</p>${g.antecipada?`<p class="meta" style="margin:0 0 10px">Você começou antes, em ${esc(quando(g.antecipada))}.</p>`:''}${!ini?`<p style="margin:0"><span class="selo s-neutro">Não iniciada</span> até 1º de janeiro.</p><div style="display:none">`:''}<div class="grid2">${t==='uma'?`<div><label for="pg-${esc(id)}">Quanto já andou: <span id="pgv-${esc(id)}">${g.progresso||0}%</span></label><input type="range" min="0" max="100" step="5" id="pg-${esc(id)}" data-pg="${esc(id)}" value="${g.progresso||0}"></div>`:''}
-    <div><label for="st-${esc(id)}">Como está</label><select id="st-${esc(id)}" data-st="${esc(id)}">${OPC.map(k=>`<option value="${k}"${stDe(g)===k?' selected':''}>${STATUS[k][0].replace(/^[✓✕] /,'')}</option>`).join('')}</select></div></div>${!ini?'</div>':''}
-    ${(g.torcida||[]).length?`<p class="destaque" style="margin:16px 0 0;padding:12px 16px">Quem está apoiando você nessa meta: <strong>${(g.torcida||[]).map(u=>esc(nomeUid(u))).join(', ')}</strong></p>`:''}
-    <div style="margin-top:16px"><label>Quem vê</label>${tog(id,g.vis,g.leitores)}</div></section>`;
-  h+=`<section>${vAjuste(g)}</section></div>`;
-  return h}
+  const aba=S.aba||(t==='etapas'?'plan':'acomp'),ns=(g.subtarefas||[]).length;
+  const abas=[['acomp','Acompanhar'],['plan',(t==='etapas'?'Etapas':'Planejar')+(ns?` · ${ns}`:'')],['sobre','Sobre a meta']];
+  let h=`<div class="gv-abas" role="tablist">${abas.map(([k,n])=>`<button role="tab" data-aba="${k}" aria-selected="${aba===k}">${n}</button>`).join('')}</div><div class="det">`;
+  if(aba==='acomp'){
+    if(!ini)h+=`<section class="destaque"><p style="margin:0"><strong>Começa em 1º de janeiro.</strong> Até lá, a meta fica como “Não iniciada”, e dá pra ir planejando na aba ${t==='etapas'?'Etapas':'Planejar'}.</p><p class="meta" style="margin:8px 0 0">Se você já quer começar, pode antecipar. O app registra a data.</p><div style="margin-top:8px"><button class="quente" data-antecipa="${esc(id)}">Começar agora</button></div></section>`;
+    if(ini&&t!=='etapas'&&!acomp(g))h+=`<section><p style="margin:0">Você escolheu não acompanhar essa meta pelo app. Ela fica aqui pra você revisar no fim do ano.</p><div style="margin-top:10px"><button class="leve" data-acomp="${esc(id)}|1">Quero que o app me ajude nessa meta</button></div></section>`;
+    if(ini&&t==='quantidade'&&acomp(g)){const a=anel(g);h+=`<section class="contador"><button class="redondo" data-conta="${esc(id)}|-1" aria-label="Tirar um" ${(g.conta||0)<=0?'disabled':''}>−</button>${svgAnel(a).replace('class="anel"','class="anel grande"')}<button class="redondo quente" data-conta="${esc(id)}|1" aria-label="Somar um">+</button></section><p class="meta" style="text-align:center;margin:4px 0 0">${g.conta||0} de ${g.alvo||'?'}${g.unid?' '+esc(g.unid):''}</p>${(g.conta||0)>=(g.alvo||1)?'<p class="destaque" style="margin:12px 0 0;padding:10px 14px">Você chegou ao número. Se quiser, marque a situação como atingida.</p>':''}`}
+    if(ini&&usaCal&&acomp(g)){const deixar=t==='deixar';
+      h+=`<section>${t==='frequencia'?`<div class="semana" style="margin-top:0"><strong>${esc(periodo(g))}</strong> · seu ritmo: ${esc(ritmoDe(g))}</div>`:''}${g.prazo?`<div class="semana">${esc(prazoTxt(g.prazo))}</div>`:''}
+      <div class="row" style="margin-top:12px"><input id="ck-${esc(id)}" maxlength="200" placeholder="${deixar?'Uma nota sobre o dia (opcional)':'O que você fez hoje (opcional)'}" value="${esc(S.ckDraft[id]||'')}" style="flex:1 1 180px"><button class="quente" data-ck="${esc(id)}">${feitoHoje(g)?'✓ Salvar nota':deixar?'Consegui hoje':'Fiz hoje'}</button></div>
+      <p class="meta" style="margin:10px 0 0">${deixar?'Marque os dias em que você conseguiu. Os outros ficam em branco, sem marca de erro.':'Toque num dia pra marcar. Tocando de novo, dá pra escrever o que foi ou desmarcar.'}</p>${vCal(g,true)}</section>`}
+    if(ini)h+=`<section><div class="grid2">${t==='uma'?`<div><label for="pg-${esc(id)}">Quanto já andou: <span id="pgv-${esc(id)}">${g.progresso||0}%</span></label><input type="range" min="0" max="100" step="5" id="pg-${esc(id)}" data-pg="${esc(id)}" value="${g.progresso||0}"></div>`:''}
+      <div><label for="st-${esc(id)}">Como está</label><select id="st-${esc(id)}" data-st="${esc(id)}">${OPC.map(k=>`<option value="${k}"${stDe(g)===k?' selected':''}>${STATUS[k][0].replace(/^[✓✕] /,'')}</option>`).join('')}</select></div></div>
+      ${g.antecipada?`<p class="meta" style="margin:8px 0 0">Você começou antes, em ${esc(quando(g.antecipada))}.</p>`:''}
+      ${t!=='etapas'&&acomp(g)?`<div style="margin-top:6px"><button class="leve" data-acomp="${esc(id)}|0" style="padding-left:0">Parar de acompanhar essa meta</button></div>`:''}</section>`;
+    if((g.torcida||[]).length)h+=`<p class="destaque" style="margin:16px 0 0;padding:12px 16px">💛 Apoiando você nessa meta: <strong>${(g.torcida||[]).map(u=>esc(nomeUid(u))).join(', ')}</strong></p>`;
+    h+=`<p class="meta" style="margin:16px 0 0">🔒 Só você vê o progresso, o calendário e o planejamento. Quem pode ver a meta enxerga só a situação.</p>`}
+  else if(aba==='plan')h+=vSubs(g);
+  else{h+=`<section style="padding-top:12px"><p class="meta" style="margin:0">${esc(icoArea(g.area))} ${esc(g.area)} · ${esc(resumoTipo(g))} · incluída em ${esc(quando(g.criada))}${g.ajustada?` · ajustada em ${esc(quando(g.ajustada))}`:''}</p>${g.porque?`<p style="margin:8px 0 0">${esc(g.porque)}</p>`:''}${vHist(g)}</section>
+    <section><label>Quem vê</label>${tog(id,g.vis,g.leitores)}</section><section>${vAjuste(g)}</section>`}
+  return h+'</div>'}
 function vSubs(g){const id=g.id,s=g.subtarefas||[],et=tipoDe(g)==='etapas';
   return `<section><h2>${et?'Etapas':'Subtarefas'}</h2><p class="meta" style="margin:-4px 0 10px">${et?'Os passos até chegar lá. O progresso acompanha as etapas feitas.':'Seu planejamento pra essa meta.'} Você muda quando quiser. <strong>Só você vê ${et?'as etapas':'as subtarefas'}, mesmo quando a meta está aberta pro grupo ou pra algumas pessoas.</strong></p>
     ${s.length?`<ul class="ck subs" style="list-style:none;padding:0;margin:0 0 10px">${s.map(x=>`<li class="row" style="gap:8px;margin-bottom:6px"><input type="checkbox" data-subf="${esc(id)}|${esc(x.id)}" ${x.f?'checked':''} aria-label="Feita" style="width:22px;min-height:22px;accent-color:var(--mar-t)"><input id="sx-${esc(id)}-${esc(x.id)}" data-subt="${esc(id)}|${esc(x.id)}" value="${esc(x.t)}" maxlength="140" aria-label="Texto" style="flex:1 1 160px${x.f?';text-decoration:line-through;color:var(--suave)':''}"><button class="leve" data-subx="${esc(id)}|${esc(x.id)}" aria-label="Tirar ${esc(x.t)}" style="min-height:40px;padding:0 10px">×</button></li>`).join('')}</ul>`:''}
@@ -310,7 +357,7 @@ function vAdm(){const A=S.adm;
   <div class="card stack"><div><p class="rot">Anos anteriores</p><h2 style="margin:0">Metas de outros anos</h2><p class="meta" style="margin:6px 0 0">Ficam visíveis só pra você até você marcar “Mostrar pro grupo”. A situação de cada uma você marca na aba Ano a ano.</p></div>
     <form class="stack" id="f-arq"><div class="grid2"><div><label for="aq-n">Nome</label><input id="aq-n" required maxlength="60"></div><div><label for="aq-y">Ano</label><input id="aq-y" type="number" min="2000" max="${ANO}" value="${ANO-1}" required></div></div>
       <div><label for="aq-e">E-mail da pessoa (opcional)</label><input id="aq-e" type="email"><p class="meta" style="margin:4px 0 0">Com o e-mail, essas metas ficam na mesma linha das metas de ${ANO} dela.</p></div><div><label for="aq-m">Metas, uma por linha</label><textarea id="aq-m" rows="5" required></textarea></div><button class="pri" type="submit">Adicionar</button></form>
-    ${S.arquivo.length?`<table class="tbl"><tbody>${S.arquivo.map(a=>`<tr><td><strong>${esc(a.nome)}</strong> · ${esc(a.ano)}<br><span class="meta">${(a.metas||[]).length} meta(s)</span></td><td style="text-align:right"><button class="leve" data-arqvis="${esc(a.id)}">${a.visivel?'Esconder do grupo':'Mostrar pro grupo'}</button><button class="leve" data-delarq="${esc(a.id)}" style="color:var(--fita-t)">Apagar</button></td></tr>`).join('')}</tbody></table>`:''}</div>
+    ${S.arquivo.length?`<table class="tbl"><tbody>${S.arquivo.map(a=>`<tr><td><strong>${esc(a.nome)}</strong> · ${esc(a.ano)}<br><span class="meta">${(a.metas||[]).length} meta(s)${a.visivel?' · o grupo vê':''}${(a.para||[]).length?` · também vê: ${(a.para||[]).map(esc).join(', ')}`:''}</span>${S.arqPara===a.id?`<div class="row" style="margin-top:8px"><input id="ap-e" type="email" placeholder="e-mail da pessoa" style="flex:1 1 180px"><button class="pri" data-arqparaok="${esc(a.id)}">Liberar</button></div>${(a.para||[]).map(e=>`<button class="leve" data-arqparatira="${esc(a.id)}|${esc(e)}">Tirar ${esc(e)}</button>`).join('')}`:''}</td><td style="text-align:right"><button class="leve" data-arqvis="${esc(a.id)}">${a.visivel?'Esconder do grupo':'Mostrar pro grupo'}</button><button class="leve" data-arqpara="${esc(a.id)}">Mostrar pra alguém</button><button class="leve" data-delarq="${esc(a.id)}" style="color:var(--fita-t)">Apagar</button></td></tr>`).join('')}</tbody></table>`:''}</div>
   </div>`}
 
 /* ---------- ações ---------- */
@@ -365,6 +412,9 @@ root.addEventListener('submit',async e=>{e.preventDefault();const f=e.target;
   else if(f.id==='f-arq'){const ms=linhasMetas($('#aq-m').value).map(m=>({titulo:m.titulo,status:'nao_iniciada'}));if(!ms.length)return;
     const ae=normEmail($('#aq-e').value);await setDoc(doc(db,'arquivo',novoId()),{nome:$('#aq-n').value.trim(),ano:+$('#aq-y').value,metas:ms,visivel:false,em:Date.now(),...(ae?{eh:await hashEmail(ae)}:{})});S.ok='Metas antigas adicionadas.';render()}
   }catch(err){falha(err)}});
+const fechaGaveta=()=>{S.aberta=null;S.novo=false;S.form=null;S.ped=null;S.aba=null;render()};
+root.addEventListener('click',e=>{if(e.target.closest('[data-fecha]')){e.stopImmediatePropagation();fechaGaveta()}},true);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&root.querySelector('.gaveta')){e.preventDefault();fechaGaveta()}});
 root.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
   try{
   if(d.tab){S.tab=d.tab;render()}
@@ -382,7 +432,7 @@ root.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b
   else if(b.id==='b-boas'){S.boas=false;gravaLS('m27-boas','0');render()}
   else if(b.id==='b-aviso'){S.aviso=false;gravaLS('m27-aviso','0');render()}
   else if(b.id==='b-aviso-ver'){S.aviso=true;render();window.scrollTo({top:0})}
-  else if(b.id==='b-novo'){S.novo=true;S.form=novoForm();render();$('#novo-t')?.focus()}
+  else if(b.id==='b-novo'){S.aberta=null;S._gvVolta=null;S.novo=true;S.form=novoForm();render();$('#novo-t')?.focus()}
   else if(b.id==='b-cancela'){S.novo=false;S.form=null;render()}
   else if(b.id==='b-volta'){S.form.rev=false;render();$('#novo-t')?.focus()}
   else if(b.id==='b-envia'){const F=S.form,c=campos(F),id=novoId();
@@ -392,7 +442,10 @@ root.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b
   else if(b.id==='b-importa'){const ms=S.pendente.metas||[],bt=writeBatch(db),base=Date.now();
     ms.forEach((m,i)=>{const id=novoId();bt.set(metaRef(id),metaNova(deAnotada(m),{criada:base+i,atualizada:base+i}));bt.set(privRef(id),privNovo())});bt.delete(doc(db,'pendentes',S.email));await bt.commit();S.pendente=null;S.ok=ms.length+' metas trazidas pra sua conta.';render()}
   else if(d.tipo){const [fk,k]=par(d.tipo),o=FK(fk);if(o){o.tipo=k;render()}}
-  else if(d.abre!==undefined){S.aberta=S.aberta===d.abre?null:d.abre;S.ped=null;render()}
+  else if(d.abre!==undefined){const ja=S.aberta===d.abre;S.aberta=ja?null:d.abre;S._gvVolta=d.abre;S.ped=null;S.aba=null;render()}
+  else if(d.aba){S.aba=d.aba;S.ped=null;render()}
+  else if(d.filtro!==undefined){S.filtro=d.filtro||null;render()}
+  else if(d.hoje){const g=acha(d.hoje);if(!g)return;const h=hoje();salvaMeta(d.hoje,{checkins:feitoHoje(g)?(g.checkins||[]).filter(c=>c.d!==h):ordCk([{d:h,t:''},...(g.checkins||[])])})}
   else if(d.vis){const [k,v]=d.vis.split('|');if(k==='f'){S.form.vis=v;render()}else salvaMeta(k,{vis:v,...(v!=='algumas'?{leitores:[]}:{})})}
   else if(d.leitor){const [k,u]=d.leitor.split('|');const tg=l=>l.includes(u)?l.filter(x=>x!==u):[...l,u];if(k==='f'){S.form.leitores=tg(S.form.leitores);render()}else{const g=acha(k);if(g)salvaMeta(k,{leitores:tg(g.leitores||[])})}}
   else if(d.antecipa){S.ok='Meta começada hoje.';salvaMeta(d.antecipa,{antecipada:Date.now()})}
@@ -432,6 +485,9 @@ root.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b
   else if(d.pedrec){await updateDoc(pedRef(d.pedrec),{estado:'recusado',resposta:String(S.resp[d.pedrec]||'').trim().slice(0,200)});S.resp[d.pedrec]='';S.ok='Pedido respondido.';render()}
   else if(d.desconv){await deleteDoc(doc(db,'acesso',d.desconv))}
   else if(d.delpend){await deleteDoc(doc(db,'pendentes',d.delpend))}
+  else if(d.arqpara){S.arqPara=S.arqPara===d.arqpara?null:d.arqpara;render();$('#ap-e')?.focus()}
+  else if(d.arqparaok){const em=normEmail($('#ap-e')?.value||'');if(!em){S.erro='Escreva o e-mail.';render();return}await updateDoc(doc(db,'arquivo',d.arqparaok),{para:arrayUnion(em)});S.arqPara=null;S.ok='Liberado pra '+em+'.';render()}
+  else if(d.arqparatira){const [id,em]=par(d.arqparatira);await updateDoc(doc(db,'arquivo',id),{para:arrayRemove(em)});S.ok='Tirado.';render()}
   else if(d.arqvis){const a=S.arquivo.find(x=>x.id===d.arqvis);if(a)await updateDoc(doc(db,'arquivo',a.id),{visivel:!a.visivel})}
   else if(d.delarq){await deleteDoc(doc(db,'arquivo',d.delarq))}
   else if(b.id==='b-semente'){const em=normEmail($('#sd-e').value);if(!em){S.erro='Escreva o e-mail da '+SEMENTE.apelido+'.';render();return}
@@ -452,7 +508,10 @@ function ligar(){
   subs.push(onSnapshot(query(col,where('vis','==','grupo')),sn=>{S.grupo=lista(sn);render()},falha));
   subs.push(onSnapshot(query(col,where('leitores','array-contains',uid)),sn=>{S.comigo=lista(sn);render()},falha));
   subs.push(onSnapshot(collection(db,'perfis'),sn=>{S.perfis=Object.fromEntries(sn.docs.map(d=>[d.id,d.data()]));render()},falha));
-  subs.push(onSnapshot(S.admin?collection(db,'arquivo'):query(collection(db,'arquivo'),where('visivel','==',true)),sn=>{S.arquivo=lista(sn);render()},falha));
+  if(S.admin)subs.push(onSnapshot(collection(db,'arquivo'),sn=>{S.arquivo=lista(sn);render()},falha));
+  else{const junta=()=>{const m=new Map([...(S._arqG||[]),...(S._arqP||[])].map(a=>[a.id,a]));S.arquivo=[...m.values()];render()};
+    subs.push(onSnapshot(query(collection(db,'arquivo'),where('visivel','==',true)),sn=>{S._arqG=lista(sn);junta()},falha));
+    subs.push(onSnapshot(query(collection(db,'arquivo'),where('para','array-contains',S.email)),sn=>{S._arqP=lista(sn);junta()},falha))}
   subs.push(onSnapshot(query(collection(db,'sugestoes'),where('dono','==',uid)),sn=>{S.minhasSug=lista(sn);render()},falha));
   subs.push(onSnapshot(query(collection(db,'pedidos'),where('dono','==',uid)),sn=>{S.meusPed=Object.fromEntries(sn.docs.map(d=>[d.id,{...d.data(),id:d.id}]));render()},falha));
   getDoc(doc(db,'pendentes',S.email)).then(s=>{S.pendente=s.exists()?s.data():null;render()}).catch(()=>{});
