@@ -205,11 +205,29 @@ body.travado{overflow:hidden}
 .ano-linha b{font-variant-numeric:tabular-nums;width:3em}
 .ano-linha .pilha{margin:0;height:10px}
 .gaveta .gv-topo .tile-ico{font:700 13px var(--disp)}
+
+/* placar coletivo */
+.placar{background:linear-gradient(160deg,color-mix(in srgb,var(--folha) 30%,var(--cartao)),color-mix(in srgb,var(--sol) 30%,var(--cartao)));border:1px solid var(--linha);border-radius:18px;padding:16px 18px;box-shadow:var(--sombra2)}
+.placar-ico{font-size:22px;display:inline-grid;place-items:center}
+.placar-ico.grande{font-size:40px;width:56px;height:56px;border-radius:50%;background:var(--cartao)}
+.placar-n{font:800 26px/1.1 var(--disp)}
+.placar-niveis{display:flex;align-items:center;gap:6px;margin-top:12px;font-size:18px}
+.placar-niveis span{opacity:.35;filter:grayscale(1)}.placar-niveis span.on{opacity:1;filter:none}
+.placar-niveis i{flex:1;height:2px;background:var(--linha)}
+.placar-bar{height:12px;border-radius:6px;background:color-mix(in srgb,var(--cartao) 70%,transparent);overflow:hidden;margin-top:8px}
+.placar-bar i{display:block;height:100%;border-radius:6px;background:linear-gradient(90deg,var(--folha),var(--dende))}
+.placar-mes .anel-f{stroke:var(--funda)}
+.placar-mes{display:flex;align-items:center;gap:12px;margin-top:12px;background:var(--cartao);border-radius:14px;padding:10px 12px}
+.placar-mini{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:10px;width:100%;padding:10px 14px;border-radius:14px;background:linear-gradient(90deg,color-mix(in srgb,var(--folha) 30%,var(--cartao)),color-mix(in srgb,var(--sol) 30%,var(--cartao)));border:1px solid var(--linha);font-size:15px}
+.placar-mini:focus-visible{outline:2px solid var(--mar-t);outline-offset:2px}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:60;background:var(--tinta);color:var(--areia);padding:10px 18px;border-radius:999px;font-weight:600;font-size:15px;box-shadow:0 6px 20px rgba(0,0,0,.2);white-space:nowrap}
+@media(prefers-reduced-motion:no-preference){.placar-ico.grande{animation:balanca 4s ease-in-out infinite}}
+@keyframes balanca{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(4deg)}}
 </style>
 </head>
 <body>
 <div id="root"><p style="padding:40px 20px;font-family:system-ui">Abrindo…</p></div>
 <noscript>Este app precisa de JavaScript ligado.</noscript>
-<script type="module" src="app.js?v=202612160806"></script>
+<script type="module" src="app.js?v=202612160821"></script>
 </body>
 </html>

@@ -1,6 +1,6 @@
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import {getAuth,onAuthStateChanged,GoogleAuthProvider,signInWithPopup,signInWithEmailAndPassword,createUserWithEmailAndPassword,sendEmailVerification,sendPasswordResetEmail,signOut} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
-import {getFirestore,collection,doc,getDoc,setDoc,updateDoc,deleteDoc,deleteField,arrayUnion,arrayRemove,query,where,onSnapshot,writeBatch,getDocs,limit} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import {getFirestore,collection,doc,getDoc,setDoc,updateDoc,deleteDoc,deleteField,arrayUnion,arrayRemove,query,where,onSnapshot,writeBatch,getDocs,limit,increment} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 import {firebaseConfig} from './config.js';
 
 /* ---------- utilidades ---------- */
@@ -104,7 +104,7 @@ const metaRef=id=>doc(db,'metas',id);
 /* ---------- render ---------- */
 function render(){
   const a=document.activeElement,fid=a?.id,ss=a?.selectionStart,se=a?.selectionEnd;
-  root.innerHTML=vTopo()+`<main>${S.erro?`<p class="aviso" role="alert">${esc(S.erro)} <button class="leve" id="x-erro">Fechar</button></p><div style="height:16px"></div>`:''}${S.ok?`<p class="aviso" style="background:var(--folha-c)">${esc(S.ok)} <button class="leve" id="x-ok">Fechar</button></p><div style="height:16px"></div>`:''}${vCorpo()}</main>`+vGaveta();
+  root.innerHTML=vTopo()+`<main>${S.erro?`<p class="aviso" role="alert">${esc(S.erro)} <button class="leve" id="x-erro">Fechar</button></p><div style="height:16px"></div>`:''}${S.ok?`<p class="aviso" style="background:var(--folha-c)">${esc(S.ok)} <button class="leve" id="x-ok">Fechar</button></p><div style="height:16px"></div>`:''}${vCorpo()}</main>`+vGaveta()+(S.toast?`<div class="toast" role="status">${esc(S.toast)}</div>`:'');
   const aberta=!!root.querySelector('.gaveta');document.body.classList.toggle('travado',aberta);
   if(aberta&&!S._gvAberta){S._gvAberta=true;if(!fid||!document.getElementById(fid)){const x=document.querySelector(S.novo?'#novo-t':'#gv-x');x?.focus({preventScroll:true});return}}else if(!aberta){if(S._gvAberta&&S._gvVolta){document.querySelector(`[data-abre="${CSS.escape(S._gvVolta)}"]`)?.focus({preventScroll:true})}S._gvAberta=false}
   if(fid){const el=document.getElementById(fid);if(el){el.focus();try{if(ss!=null)el.setSelectionRange(ss,se)}catch{}}}
@@ -149,7 +149,7 @@ function vMinhas(){
   if(S.pendente?.metas?.length)h+=`<div class="card destaque quente stack"><div><p class="rot" style="color:var(--dende-t)">Metas anotadas pra você</p><h3>Quem organiza anotou ${S.pendente.metas.length} meta${S.pendente.metas.length>1?'s':''} sua${S.pendente.metas.length>1?'s':''}</h3></div><ul class="ck">${S.pendente.metas.map(g=>`<li><strong>${esc(g.titulo)}</strong>${g.porque?`<br><span class="meta">${esc(g.porque)}</span>`:''}</li>`).join('')}</ul><p class="meta" style="margin:0">Elas entram como “Só eu”, com a data de hoje. Se alguma estiver errada, você ajusta depois, e o app guarda a versão original.</p><div><button class="pri" id="b-importa">Trazer pras minhas metas</button></div></div>`;
   const podeNova=S.ano===ANO;
   if(!gs.length&&!S.novo)h+=podeNova?`<div class="card vazio"><p class="rot">Comece por aqui</p><p class="big">Qual é a primeira meta do seu ${S.ano}?</p><p class="meta" style="max-width:52ch">Pode ser grande ou pequena. Dá pra incluir metas novas ao longo do ano, e cada uma guarda a data em que entrou.</p><div style="height:12px"></div><button class="pri" id="b-novo">Escrever minha primeira meta</button></div>`:`<div class="card vazio"><p class="big">Nenhuma meta sua em ${S.ano}.</p></div>`;
-  if(gs.length){const vis=S.filtro?gs.filter(g=>g.area===S.filtro):gs;h+=vResumo(gs)+`<div class="tiles">${vis.map(vTile).join('')}${podeNova?`<button class="tile tile-nova" id="b-novo"><span aria-hidden="true">＋</span>Nova meta</button>`:''}</div>`}
+  if(gs.length){const vis=S.filtro?gs.filter(g=>g.area===S.filtro):gs;h+=(S.ano===ANO?vPlacarMini():'')+vResumo(gs)+`<div class="tiles">${vis.map(vTile).join('')}${podeNova?`<button class="tile tile-nova" id="b-novo"><span aria-hidden="true">＋</span>Nova meta</button>`:''}</div>`}
   const cnt=v=>gs.filter(g=>g.vis===v).length;
   if(gs.length)h+=`<p class="meta">${gs.length} meta${gs.length>1?'s':''} · ${cnt('grupo')} pro grupo · ${cnt('algumas')} pra algumas pessoas · ${cnt('privada')} só sua${cnt('privada')!==1?'s':''}. <button class="leve" id="b-aviso-ver" style="min-height:32px;padding:0 4px">Sobre privacidade</button></p>`;
   h+=vSugestao();
@@ -296,6 +296,41 @@ function vRevisa(){const f=S.form,c=campos(f),lin=(r,v)=>v?`<tr><td class="meta"
   <p class="aviso" style="background:var(--sol-c);margin:0"><strong>Esta vira a versão original da meta.</strong> Se mudar depois, o app guarda a original e cada ajuste, com as datas, e quem vê a meta também vê o histórico. As subtarefas, a situação e quem vê você muda quando quiser.</p>
   <div class="row"><button class="pri" id="b-envia">Enviar meta</button><button class="leve" id="b-volta">Voltar e ajustar</button></div></div>`}
 
+/* ---------- placar coletivo: vento do grupo ---------- */
+/* calibrado pra um grupo em que muita gente participa pouco: conta umas 8 pontos por pessoa no mês
+   (alguns dias marcados, uma subtarefa, um apoio) e o ano inteiro vira tempestade com uns 80 por pessoa */
+const pessoasNoApp=()=>Math.max(6,Object.keys(S.perfis||{}).length);
+const NIV=[['Brisa','🍃',0],['Vento','🌬️',10],['Ventania','🌪️',35],['Tempestade','⛈️',80]];
+const niveis=()=>NIV.map(([nome,ico,k])=>({nome,ico,min:k*pessoasNoApp()}));
+const metaDoMes=()=>S.placar?.metaMes||8*pessoasNoApp();
+const PTS=[['Marcar um dia (“Fiz hoje”, “Consegui”) ou dar +1',1],['Concluir uma subtarefa ou etapa',2],['Apoiar a meta de alguém (uma vez por meta)',1],['Meta parcialmente atingida',5],['Meta atingida',10]];
+const mesAgora=()=>hoje().slice(0,7);
+const nomeMes=m=>{const s=new Date(+m.slice(0,4),+m.slice(5,7)-1,1).toLocaleDateString('pt-BR',{month:'long'});return s.charAt(0).toUpperCase()+s.slice(1)};
+function nivel(t){const L=niveis();let n=L[0];for(const x of L)if(t>=x.min)n=x;const i=L.indexOf(n);return {...n,prox:L[i+1]||null}}
+/* ganha pontos uma vez só por acontecimento; desmarcar não tira, remarcar não soma de novo */
+async function ganha(key,pts){
+  if(!S.user||S.pontos?.ev?.[key])return;
+  S.pontos={...(S.pontos||{}),total:(S.pontos?.total||0)+pts,ev:{...(S.pontos?.ev||{}),[key]:pts}};
+  const m=mesAgora();S.placar={...(S.placar||{}),total:(S.placar?.total||0)+pts,meses:{...(S.placar?.meses||{}),[m]:(S.placar?.meses?.[m]||0)+pts}};
+  S.toast=`+${pts} pro vento do grupo ${nivel(S.placar.total).ico}`;clearTimeout(S._tt);S._tt=setTimeout(()=>{S.toast=null;render()},2600);render();
+  const bt=writeBatch(db);
+  bt.set(doc(db,'pontos',S.user.uid+'_'+ANO),{uid:S.user.uid,ano:ANO,total:increment(pts),ev:{[key]:pts}},{merge:true});
+  bt.set(doc(db,'placar',String(ANO)),{total:increment(pts),meses:{[m]:increment(pts)}},{merge:true});
+  try{await bt.commit()}catch(e){console.warn('pontos',e)}}
+function vPlacarMini(){const t=S.placar?.total||0,n=nivel(t);
+  return `<button class="placar-mini" data-tab="mural"><span class="placar-ico" aria-hidden="true">${n.ico}</span><span class="sp"><strong>${n.nome}</strong> · ${t} ponto${t!==1?'s':''} juntos</span><span class="meta">você: ${S.pontos?.total||0} ›</span></button>`}
+function vPlacar(){const t=S.placar?.total||0,n=nivel(t),m=mesAgora(),nm=S.placar?.meses?.[m]||0,meta=metaDoMes();
+  const pct=n.prox?Math.round((t-n.min)/(n.prox.min-n.min)*100):100,bateu=nm>=meta;
+  return `<div class="placar"><div class="row" style="gap:12px;flex-wrap:nowrap"><span class="placar-ico grande" aria-hidden="true">${n.ico}</span><div class="sp"><p class="rot" style="margin:0">Vento do grupo · ${ANO}</p><strong class="placar-n">${n.nome}</strong> <span class="meta">${t} ponto${t!==1?'s':''} juntos</span></div></div>
+    <div class="placar-niveis" aria-hidden="true">${niveis().map(x=>`<span class="${t>=x.min?'on':''}">${x.ico}</span>`).join('<i></i>')}</div>
+    <div class="placar-bar" role="img" aria-label="${pct}% até o próximo nível"><i style="width:${pct}%"></i></div>
+    <p class="meta" style="margin:6px 0 0">${n.prox?`Faltam ${n.prox.min-t} pontos pro grupo virar <strong>${n.prox.nome}</strong> ${n.prox.ico}`:'O grupo chegou na tempestade! 🎉'}</p>
+    <div class="placar-mes">${svgAnel({f:Math.min(1,nm/meta),txt:String(nm),sub:`de ${meta}`}).replace('class="anel"','class="anel" style="--cor:var(--dende)"')}<div>${bateu?`<strong>🎉 Batemos a meta de ${nomeMes(m).toLowerCase()}!</strong><br><span class="meta">${nm} pontos juntos, e contando.</span>`:`<strong>Meta de ${nomeMes(m).toLowerCase()}</strong><br><span class="meta">${nm} de ${meta} pontos juntos</span>`}</div></div>
+    <p class="meta" style="margin:10px 0 0">Você ajudou com <strong>${S.pontos?.total||0}</strong> ponto${(S.pontos?.total||0)!==1?'s':''} este ano. Só você vê esse número: o placar não mostra de quem vem cada ponto.</p>
+    <details style="margin-top:8px"><summary>Como o grupo ganha pontos</summary><table class="tbl" style="margin-top:6px"><tbody>${PTS.map(([a,p])=>`<tr><td>${a}</td><td style="text-align:right;white-space:nowrap"><strong>+${p}</strong></td></tr>`).join('')}</tbody></table>
+    <p class="meta" style="margin:8px 0 0">Pontos nunca se perdem. Não tem sequência pra quebrar, e dia em branco não tira nada. Metas “Só eu” também contam, sem dizer de quem.</p></details>
+    ${S.admin?`<div class="row" style="margin-top:10px"><label for="pl-meta" style="margin:0">Meta do mês</label><input id="pl-meta" type="number" min="10" max="100000" value="${meta}" style="width:110px"><button class="leve" id="b-plmeta">Salvar</button>${S.placar?.metaMes?'<button class="leve" id="b-plauto">Voltar ao automático</button>':''}</div><p class="meta" style="margin:4px 0 0">Automático: 8 pontos por pessoa no app (${8*pessoasNoApp()} agora). Os níveis também crescem com o grupo.</p>`:''}</div>`}
+
 /* ---------- mural ---------- */
 const nomeUid=u=>S.perfis[u]?.apelido||'Alguém';
 function visiveis(){const m=new Map();for(const g of [...S.grupo,...S.comigo])m.set(g.id,g);for(const g of S.minhas)if(g.vis!=='privada')m.set(g.id,g);return [...m.values()]}
@@ -306,11 +341,11 @@ function mTile(g,u){const st=STATUS[stDe(g)],eu=u===S.user.uid;
     <span class="tile-tit">${esc(g.titulo)}</span><span class="tile-pe"><span class="selo ${st[1]}">${st[0]}</span></span></button>
     ${eu?'':`<button class="tile-acao cheer" data-apoia="${esc(g.id)}" aria-pressed="${apoiando(g)}">${apoiando(g)?'💛 Apoiando':'🤍 Apoiar'}</button>`}</article>`}
 function vMural(){
-  const todas=visiveis(),gs=todas.filter(g=>anoDe(g)===S.ano);if(!gs.length)return vAnosChips(todas)+`<div class="card vazio"><p class="rot">Mural do grupo · ${S.ano}</p><p class="big">Nenhuma meta aberta ainda.</p><p class="meta">Quando alguém abrir uma meta pro grupo, ou escolher você pra ver, ela aparece aqui.</p></div>`;
+  const todas=visiveis(),gs=todas.filter(g=>anoDe(g)===S.ano);if(!gs.length)return vAnosChips(todas)+`<div class="card vazio"><p class="rot">Mural do grupo · ${S.ano}</p><p class="big">Nenhuma meta aberta ainda.</p><p class="meta">Quando alguém abrir uma meta pro grupo, ou escolher você pra ver, ela aparece aqui.</p></div>`+(S.ano===ANO?'<div style="height:16px"></div>'+vPlacar():'');
   const por={};for(const g of gs)(por[g.dono]=por[g.dono]||[]).push(g);
   const pessoas=Object.entries(por).sort(([a],[b])=>(b===S.user.uid)-(a===S.user.uid));
   const sel=S.mPessoa&&por[S.mPessoa]?S.mPessoa:null;
-  return `<div class="stack">${vAnosChips(todas)}
+  return `<div class="stack">${vAnosChips(todas)}${S.ano===ANO?vPlacar():''}
     <div class="resumo"><div class="row" style="gap:8px"><strong class="sp">Mural ${S.ano}</strong><span class="meta">${pessoas.length} pessoa${pessoas.length>1?'s':''} · ${gs.length} meta${gs.length>1?'s':''}</span></div>${pilha(gs)}
     ${pessoas.length>1?`<div class="chips" role="group" aria-label="Ver de quem"><button class="chip" data-mpessoa="" aria-pressed="${!sel}">Todo mundo</button>${pessoas.map(([u])=>`<button class="chip chip-av" data-mpessoa="${esc(u)}" aria-pressed="${sel===u}"><span class="av mini" style="background:${corDe(u)}">${esc(ini(nomeUid(u)))}</span>${esc(nomeUid(u))}${u===S.user.uid?' (você)':''}</button>`).join('')}</div>`:''}
     <p class="meta" style="margin:10px 0 0">Aqui aparece só a situação de cada meta. O progresso, o calendário e o planejamento ficam só com a dona. Toque num bloco pra ver os detalhes.</p></div>
@@ -412,8 +447,8 @@ root.addEventListener('input',e=>{const t=e.target,id=t.id||'';
   else if(t.dataset.pg){const o=document.getElementById('pgv-'+t.dataset.pg);if(o)o.textContent=t.value+'%'}});
 root.addEventListener('change',e=>{const t=e.target;
   if(t.dataset.f){const o=FK(t.closest('[data-fk]')?.dataset.fk);if(o){o[t.dataset.f]=valorF(t);if(t.dataset.rr!==undefined||t.type==='checkbox')render()}return}
-  if(t.dataset.pg)salvaMeta(t.dataset.pg,{progresso:+t.value});else if(t.dataset.st)salvaMeta(t.dataset.st,{status:t.value});
-  else if(t.dataset.subf){const [k,s]=par(t.dataset.subf),g=acha(k);if(g)salvaMeta(k,{subtarefas:(g.subtarefas||[]).map(x=>x.id===s?{...x,f:t.checked}:x)})}
+  if(t.dataset.pg)salvaMeta(t.dataset.pg,{progresso:+t.value});else if(t.dataset.st){if(t.value==='parte'||t.value==='cumprida')ganha(`sit:${t.dataset.st}:${t.value}`,t.value==='cumprida'?10:5);salvaMeta(t.dataset.st,{status:t.value})}
+  else if(t.dataset.subf){const [k,s]=par(t.dataset.subf),g=acha(k);if(g&&t.checked)ganha(`st:${k}:${s}`,2);if(g)salvaMeta(k,{subtarefas:(g.subtarefas||[]).map(x=>x.id===s?{...x,f:t.checked}:x)})}
   else if(t.dataset.subt){const [k,s]=par(t.dataset.subt),g=acha(k),v=t.value.trim().slice(0,140);if(g&&v)salvaMeta(k,{subtarefas:(g.subtarefas||[]).map(x=>x.id===s?{...x,t:v}:x)})}
   else if(t.dataset.arq){const [id,i]=t.dataset.arq.split('|'),a=S.arquivo.find(x=>x.id===id);if(!a||!STATUS[t.value])return;a.estados={...(a.estados||{}),[i]:t.value};render();updateDoc(doc(db,'arquivo',id),{['estados.'+i]:t.value}).catch(falha)}});
 root.addEventListener('keydown',e=>{const t=e.target;if(e.key!=='Enter')return;
@@ -442,9 +477,11 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&root.querySelector(
 root.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
   try{
   if(d.tab){S.tab=d.tab;S.aberta=null;S.novo=false;S.ped=null;S.aba=null;render()}
+  else if(b.id==='b-plmeta'){const v=parseInt($('#pl-meta')?.value);if(!(v>=10)){S.erro='Coloque um número a partir de 10.';render();return}await setDoc(doc(db,'placar',String(ANO)),{metaMes:v},{merge:true});S.ok='Meta do mês salva.';render()}
+  else if(b.id==='b-plauto'){await setDoc(doc(db,'placar',String(ANO)),{metaMes:deleteField()},{merge:true});S.ok='Meta do mês no automático.';render()}
   else if(d.mpessoa!==undefined){S.mPessoa=d.mpessoa||null;render()}
   else if(d.acomp){const [k,v]=d.acomp.split('|');salvaMeta(k,{acompanhar:v==='1'})}
-  else if(d.apoia){const g=visiveis().find(x=>x.id===d.apoia);if(!g)return;const eu=S.user.uid,tem=(g.torcida||[]).includes(eu);g.torcida=tem?(g.torcida||[]).filter(x=>x!==eu):[...(g.torcida||[]),eu];render();await updateDoc(metaRef(g.id),{torcida:tem?arrayRemove(eu):arrayUnion(eu)})}
+  else if(d.apoia){const g=visiveis().find(x=>x.id===d.apoia);if(!g)return;const eu=S.user.uid,tem=(g.torcida||[]).includes(eu);if(!tem)ganha(`ap:${g.id}`,1);g.torcida=tem?(g.torcida||[]).filter(x=>x!==eu):[...(g.torcida||[]),eu];render();await updateDoc(metaRef(g.id),{torcida:tem?arrayRemove(eu):arrayUnion(eu)})}
   else if(d.ano){S.ano=+d.ano;S.aberta=null;S.novo=false;render()}
   else if(b.id==='x-erro'){S.erro=null;render()}else if(b.id==='x-ok'){S.ok=null;render()}
   else if(b.id==='b-google'){S.login.msg='';try{await signInWithPopup(auth,new GoogleAuthProvider())}catch(err){if(err.code!=='auth/popup-closed-by-user'){S.login.msg='Não deu certo entrar com Google. Tente de novo.';render()}}}
@@ -470,18 +507,18 @@ root.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b
   else if(d.abre!==undefined){const ja=S.aberta===d.abre;S.aberta=ja?null:d.abre;S._gvVolta=d.abre;S.ped=null;S.aba=null;render()}
   else if(d.aba){S.aba=d.aba;S.ped=null;render()}
   else if(d.filtro!==undefined){S.filtro=d.filtro||null;render()}
-  else if(d.hoje){const g=acha(d.hoje);if(!g)return;const h=hoje();salvaMeta(d.hoje,{checkins:feitoHoje(g)?(g.checkins||[]).filter(c=>c.d!==h):ordCk([{d:h,t:''},...(g.checkins||[])])})}
+  else if(d.hoje){const g=acha(d.hoje);if(!g)return;const h=hoje();if(!feitoHoje(g))ganha(`ck:${g.id}:${h}`,1);salvaMeta(d.hoje,{checkins:feitoHoje(g)?(g.checkins||[]).filter(c=>c.d!==h):ordCk([{d:h,t:''},...(g.checkins||[])])})}
   else if(d.vis){const [k,v]=d.vis.split('|');if(k==='f'){S.form.vis=v;render()}else salvaMeta(k,{vis:v,...(v!=='algumas'?{leitores:[]}:{})})}
   else if(d.leitor){const [k,u]=d.leitor.split('|');const tg=l=>l.includes(u)?l.filter(x=>x!==u):[...l,u];if(k==='f'){S.form.leitores=tg(S.form.leitores);render()}else{const g=acha(k);if(g)salvaMeta(k,{leitores:tg(g.leitores||[])})}}
   else if(d.antecipa){S.ok='Meta começada hoje.';salvaMeta(d.antecipa,{antecipada:Date.now()})}
-  else if(d.conta){const [k,dx]=par(d.conta),g=acha(k);if(g)salvaMeta(k,{conta:Math.max(0,(g.conta||0)+(+dx))})}
+  else if(d.conta){const [k,dx]=par(d.conta),g=acha(k);if(!g)return;const n=Math.max(0,(g.conta||0)+(+dx));if(+dx>0)ganha(`ct:${k}:${n}`,1);salvaMeta(k,{conta:n})}
   else if(d.subadd){const k=d.subadd,g=acha(k),t=(S.subDraft[k]||'').trim().slice(0,140);if(!g||!t)return;S.subDraft[k]='';
     await salvaMeta(k,{subtarefas:[...(g.subtarefas||[]),{id:novoId().slice(0,10),t,f:false}].slice(0,60)});document.getElementById('sb-'+k)?.focus()}
   else if(d.subx){const [k,s]=par(d.subx),g=acha(k);if(g)salvaMeta(k,{subtarefas:(g.subtarefas||[]).filter(x=>x.id!==s)})}
-  else if(d.ck){const g=acha(d.ck);if(!g)return;const ant=(g.checkins||[]).find(x=>x.d===hoje());const c={d:hoje(),t:(S.ckDraft[d.ck]||'').trim().slice(0,200)||ant?.t||''};S.ckDraft[d.ck]='';salvaMeta(d.ck,{checkins:ordCk([c,...(g.checkins||[]).filter(x=>x.d!==c.d)])})}
+  else if(d.ck){const g=acha(d.ck);if(!g)return;ganha(`ck:${g.id}:${hoje()}`,1);const ant=(g.checkins||[]).find(x=>x.d===hoje());const c={d:hoje(),t:(S.ckDraft[d.ck]||'').trim().slice(0,200)||ant?.t||''};S.ckDraft[d.ck]='';salvaMeta(d.ck,{checkins:ordCk([c,...(g.checkins||[]).filter(x=>x.d!==c.d)])})}
   else if(d.mes){const [k,dx]=d.mes.split('|'),[y,m]=(S.mes[k]||hoje().slice(0,7)).split('-').map(Number);S.mes[k]=iso(new Date(y,m-1+(+dx),1)).slice(0,7);S.dia[k]=null;render()}
   else if(d.dia){const [k,dd]=par(d.dia),g=acha(k);S.diaDraft[k]=undefined;
-    if(!g||(g.checkins||[]).some(c=>c.d===dd)){S.dia[k]=S.dia[k]===dd?null:dd;render()}else{S.dia[k]=dd;salvaMeta(k,{checkins:ordCk([{d:dd,t:''},...(g.checkins||[])])})}}
+    if(!g||(g.checkins||[]).some(c=>c.d===dd)){S.dia[k]=S.dia[k]===dd?null:dd;render()}else{S.dia[k]=dd;ganha(`ck:${k}:${dd}`,1);salvaMeta(k,{checkins:ordCk([{d:dd,t:''},...(g.checkins||[])])})}}
   else if(d.nota){const [k,dd]=par(d.nota),g=acha(k);if(!g)return;const t=(S.diaDraft[k]??'').trim().slice(0,200);S.diaDraft[k]=undefined;salvaMeta(k,{checkins:ordCk([{d:dd,t},...(g.checkins||[]).filter(c=>c.d!==dd)])})}
   else if(d.desmarca){const [k,dd]=par(d.desmarca),g=acha(k);if(!g)return;S.dia[k]=null;salvaMeta(k,{checkins:(g.checkins||[]).filter(c=>c.d!==dd)})}
   /* ajustar: a própria dona muda, e o app guarda a versão de antes. Apagar passa por quem organiza. */
@@ -537,6 +574,8 @@ function ligar(){
   else{const junta=()=>{const m=new Map([...(S._arqG||[]),...(S._arqP||[])].map(a=>[a.id,a]));S.arquivo=[...m.values()];render()};
     subs.push(onSnapshot(query(collection(db,'arquivo'),where('visivel','==',true)),sn=>{S._arqG=lista(sn);junta()},falha));
     subs.push(onSnapshot(query(collection(db,'arquivo'),where('para','array-contains',S.email)),sn=>{S._arqP=lista(sn);junta()},falha))}
+  subs.push(onSnapshot(doc(db,'placar',String(ANO)),sn=>{S.placar=sn.exists()?sn.data():null;render()},e=>console.warn('placar',e)));
+  subs.push(onSnapshot(doc(db,'pontos',uid+'_'+ANO),sn=>{S.pontos=sn.exists()?sn.data():null;render()},e=>console.warn('pontos',e)));
   subs.push(onSnapshot(query(collection(db,'sugestoes'),where('dono','==',uid)),sn=>{S.minhasSug=lista(sn);render()},falha));
   subs.push(onSnapshot(query(collection(db,'pedidos'),where('dono','==',uid)),sn=>{S.meusPed=Object.fromEntries(sn.docs.map(d=>[d.id,{...d.data(),id:d.id}]));render()},falha));
   getDoc(doc(db,'pendentes',S.email)).then(s=>{S.pendente=s.exists()?s.data():null;render()}).catch(()=>{});
