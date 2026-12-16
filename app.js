@@ -109,23 +109,22 @@ function render(){
   if(aberta&&!S._gvAberta){S._gvAberta=true;if(!fid||!document.getElementById(fid)){const x=document.querySelector(S.novo?'#novo-t':'#gv-x');x?.focus({preventScroll:true});return}}else if(!aberta){if(S._gvAberta&&S._gvVolta){document.querySelector(`[data-abre="${CSS.escape(S._gvVolta)}"]`)?.focus({preventScroll:true})}S._gvAberta=false}
   if(fid){const el=document.getElementById(fid);if(el){el.focus();try{if(ss!=null)el.setSelectionRange(ss,se)}catch{}}}
 }
-function vTopo(){
-  const tabs=S.fase==='app'?[['minhas','Minhas metas'],['mural','Mural do grupo'],['vento','Vento do grupo'],['anos','Ano a ano'],...(S.admin?[['adm','Administração'+((pedAbertos().length+S.sugs.filter(x=>!x.lida).length)?` (${pedAbertos().length+S.sugs.filter(x=>!x.lida).length})`:'')]]:[])]:[];
+function vTopo(){const app=S.fase==='app',nAdm=app&&S.admin?pedAbertos().length+S.sugs.filter(x=>!x.lida).length:0;
   return `<div class="fitas" aria-hidden="true"><i style="flex:3;background:var(--mar)"></i><i style="flex:1.4;background:var(--borda)"></i><i style="flex:2;background:var(--dende)"></i><i style="flex:1;background:var(--sol)"></i><i style="flex:2.4;background:var(--folha)"></i></div>
-  <header data-ano="${S.ano}"><div class="row"><p class="rot sp" style="margin:0">Nossa tradição</p>${S.user?`<span class="meta">${esc(S.perfil?.apelido||S.email)}</span><button class="leve" id="b-sair" style="min-height:32px">Sair</button>`:''}</div>
-  <h1 style="margin-top:6px">Oyá</h1><p class="rot" style="margin:4px 0 0;color:var(--suave)">Metas de ano novo</p><p class="lead">As metas do ano de cada um, pra acompanhar no seu ritmo, sem cobrança. Em dezembro, a gente confere junto o que cada um viveu e compara com os anos anteriores.</p>
-  ${tabs.length?`<nav class="tabs" role="tablist">${tabs.map(([k,t])=>`<button role="tab" data-tab="${k}" aria-selected="${S.tab===k}">${t}</button>`).join('')}</nav>`:''}</header>`}
+  <header data-ano="${S.ano}"><div class="row" style="gap:10px;flex-wrap:nowrap"><div class="sp"><p class="rot" style="margin:0">Nossa tradição · metas de ano novo</p><h1 style="margin-top:4px">Oyá</h1></div>
+  ${S.user?`<span class="meta topo-nome">${esc(S.perfil?.apelido||S.email)}</span>`:''}${app&&S.admin?`<button class="engrenagem" data-tab="adm" aria-label="Administração${nAdm?`, ${nAdm} novidade${nAdm>1?'s':''}`:''}"${S.tab==='adm'?' aria-current="page"':''}>${GEAR}${nAdm?`<span class="badge">${nAdm}</span>`:''}</button>`:''}${S.user?'<button class="leve" id="b-sair" style="min-height:44px">Sair</button>':''}</div>
+  ${app?'':'<p class="lead">As metas do ano de cada um, pra acompanhar no seu ritmo, sem cobrança. Em dezembro, a gente confere junto o que cada um viveu.</p>'}</header>`+(app?vNav():'')}
 function vCorpo(){
   if(!configurado)return `<div class="card vazio"><p class="big">Falta conectar o Firebase.</p><p class="meta">Cole as chaves do seu projeto no arquivo config.js, como explica o passo a passo.</p></div>`;
   if(S.fase==='carregando')return `<div class="card vazio"><p class="big">Abrindo…</p></div>`;
   if(S.fase==='login')return vLogin();
   if(S.fase==='verificar')return `<div class="card stack login"><p class="rot">Quase lá</p><h2 style="margin:0">Confirme seu e-mail</h2><p style="margin:0">Mandamos um link pra <strong>${esc(S.email)}</strong>. Abra o e-mail, toque no link e depois volte aqui.</p><div class="row"><button class="pri" id="b-jaconf">Já confirmei</button><button class="leve" id="b-reenv">Mandar de novo</button></div></div>`;
-  if(S.fase==='fora')return `<div class="card stack login"><p class="rot">Ainda não</p><h2 style="margin:0">Seu e-mail ainda não foi convidado</h2><p style="margin:0">Você entrou como <strong>${esc(S.email)}</strong>. Peça pra quem organiza adicionar esse e-mail e depois toque em “Tentar de novo”.</p><div class="row"><button class="pri" id="b-denovo">Tentar de novo</button></div></div>`;
+  if(S.fase==='fora')return `<div class="card stack login"><p class="rot">Ainda não</p><h2 style="margin:0">${S.conviteRuim?'Esse link de convite não vale mais':'Falta o convite'}</h2><p style="margin:0">Você entrou como <strong>${esc(S.email)}</strong>. ${S.conviteRuim?'Peça o link novo pra quem organiza, abra ele e entre de novo.':'Pra entrar, abra o link de convite que o grupo recebeu. Se você já abriu, toque em “Tentar de novo”.'}</p><div class="row"><button class="pri" id="b-denovo">Tentar de novo</button></div></div>`;
   if(S.fase==='perfil')return `<form class="card stack login" id="f-perfil"><p class="rot">Boas-vindas</p><h2 style="margin:0">Como você quer aparecer no app?</h2><div><label for="pf-a">Nome ou apelido</label><input id="pf-a" maxlength="40" required value="${esc(S.user?.displayName?.split(' ')[0]||'')}"></div><button class="pri" type="submit">Continuar</button></form>`;
-  if(S.tab==='vento')return vVento();if(S.tab==='mural')return vMural();if(S.tab==='anos')return vAnos();if(S.tab==='adm'&&S.admin)return vAdm();return vMinhas();
+  if(S.tab==='nos'||S.tab==='mural'||S.tab==='vento')return vNos();if(S.tab==='anos')return vAnos();if(S.tab==='adm'&&S.admin)return vAdm();return vMinhas();
 }
 function vLogin(){const L=S.login,criar=L.modo==='criar';
-  return `<div class="card stack login"><div><p class="rot">Entrar</p><h2 style="margin:0">Entre pra ver e anotar suas metas</h2><p class="meta" style="margin:6px 0 0">Use a conta Google ou o e-mail que você passou pra quem organiza.</p></div>
+  return `<div class="card stack login"><div><p class="rot">Entrar</p><h2 style="margin:0">${lerLS('oya-convite','')?'Boas-vindas ao Oyá':'Entre pra ver e anotar suas metas'}</h2><p class="meta" style="margin:6px 0 0">${lerLS('oya-convite','')?'Você chegou pelo convite do grupo. Entre com Google ou crie uma senha com seu e-mail.':'Use a conta Google ou crie uma senha com seu e-mail.'}</p></div>
   <button class="gbtn" id="b-google"><svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9 3.5l6.7-6.7C35.6 2.4 30.2 0 24 0 14.6 0 6.6 5.4 2.6 13.2l7.8 6.1C12.3 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.5 5.8c4.4-4 7.1-10 7.1-17.5z"/><path fill="#FBBC05" d="M10.4 28.7c-.5-1.4-.8-3-.8-4.7s.3-3.2.8-4.7l-7.8-6.1C1 16.5 0 20.1 0 24s1 7.5 2.6 10.8l7.8-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.5-5.8c-2.1 1.4-4.8 2.3-8.4 2.3-6.3 0-11.7-4.1-13.6-9.8l-7.8 6.1C6.6 42.6 14.6 48 24 48z"/></svg>Entrar com Google</button>
   <div class="sep">ou com e-mail</div>
   <form class="stack" id="f-login"><div><label for="lg-e">E-mail</label><input id="lg-e" type="email" autocomplete="email" required value="${esc(L.email)}"></div>
@@ -148,8 +147,9 @@ function vMinhas(){
     <ul class="passos" style="margin:0;font-size:15px;line-height:1.55"><li><strong>Revise antes de enviar.</strong> Dá pra ajustar a meta depois, mas o app guarda a versão original e cada ajuste, com as datas. Quem vê a meta também vê o histórico.</li><li>As subtarefas, a situação e quem vê você muda quando quiser, sem histórico. Pra apagar uma meta, você pede a quem organiza.</li><li>“Só eu” fica visível só pra você, e “Algumas pessoas”, só pra quem você escolher.</li><li>Os dados ficam no Firebase, um serviço do Google.</li></ul><div><button id="b-aviso">Entendi</button></div></div>`;
   if(S.pendente?.metas?.length)h+=`<div class="card destaque quente stack"><div><p class="rot" style="color:var(--dende-t)">Metas anotadas pra você</p><h3>Quem organiza anotou ${S.pendente.metas.length} meta${S.pendente.metas.length>1?'s':''} sua${S.pendente.metas.length>1?'s':''}</h3></div><ul class="ck">${S.pendente.metas.map(g=>`<li><strong>${esc(g.titulo)}</strong>${g.porque?`<br><span class="meta">${esc(g.porque)}</span>`:''}</li>`).join('')}</ul><p class="meta" style="margin:0">Elas entram como “Só eu”, com a data de hoje. Se alguma estiver errada, você ajusta depois, e o app guarda a versão original.</p><div><button class="pri" id="b-importa">Trazer pras minhas metas</button></div></div>`;
   const podeNova=S.ano===ANO;
+  if(!gs.length&&S.ano===ANO)h+=vEpoca(gs);
   if(!gs.length&&!S.novo)h+=podeNova?`<div class="card vazio"><p class="rot">Comece por aqui</p><p class="big">Qual é a primeira meta do seu ${S.ano}?</p><p class="meta" style="max-width:52ch">Pode ser grande ou pequena. Dá pra incluir metas novas ao longo do ano, e cada uma guarda a data em que entrou.</p><div style="height:12px"></div><button class="pri" id="b-novo">Escrever minha primeira meta</button></div>`:`<div class="card vazio"><p class="big">Nenhuma meta sua em ${S.ano}.</p></div>`;
-  if(gs.length){const vis=S.filtro?gs.filter(g=>g.area===S.filtro):gs;h+=(S.ano===ANO?vPlacarMini():'')+vResumo(gs)+`<div class="tiles">${vis.map(vTile).join('')}${podeNova?`<button class="tile tile-nova" id="b-novo"><span aria-hidden="true">＋</span>Nova meta</button>`:''}</div>`}
+  if(gs.length){const vis=S.filtro?gs.filter(g=>g.area===S.filtro):gs;h+=(S.ano===ANO?vEpoca(gs):'')+vResumo(gs)+`<div class="tiles">${vis.map(vTile).join('')}${podeNova?`<button class="tile tile-nova" id="b-novo"><span aria-hidden="true">＋</span>Nova meta</button>`:''}</div>`}
   const cnt=v=>gs.filter(g=>g.vis===v).length;
   if(gs.length)h+=`<p class="meta">${gs.length} meta${gs.length>1?'s':''} · ${cnt('grupo')} pro grupo · ${cnt('algumas')} pra algumas pessoas · ${cnt('privada')} só sua${cnt('privada')!==1?'s':''}. <button class="leve" id="b-aviso-ver" style="min-height:32px;padding:0 4px">Sobre privacidade</button></p>`;
   h+=vSugestao();
@@ -171,9 +171,8 @@ function vGoal(g){
     ${p!=null?`<span class="row"><span class="bar" aria-hidden="true"><i style="width:${p}%"></i></span><span class="num">${p}%</span></span>`:''}
     <span class="row meta"><span class="area">${esc(g.area)}</span><span>${esc(linha(g))}</span><span class="sp"></span>${pd?`<span class="selo s-parte">${pd.estado==='recusado'?'Pedido respondido':'Ajuste pedido'}</span>`:''}<span class="selo ${st[1]}">${st[0]}</span></span></button>${ab?vDet(g):''}</article>`}
 /* ---------- metas em blocos + gaveta ---------- */
-const ICO_AREA={'Saúde e corpo':'🌿','Trabalho':'💼','Dinheiro':'🪙','Relações':'💞','Casa':'🏡','Aprender':'📚','Viagem':'✈️','Lazer':'🎈','Espiritualidade':'🕯️','Outra':'✨'};
-const icoArea=a=>ICO_AREA[a]||ICO_AREA.Outra;
-const VIS_ICO={grupo:['👥','Pro grupo'],algumas:['👀','Algumas pessoas'],privada:['🔒','Só eu']};
+const icoArea=a=>fitaSvg(corArea(a),12,28);
+const VIS_ICO={grupo:['grupo','Pro grupo'],algumas:['algumas','Algumas pessoas'],privada:['só eu','Só eu']};
 const feitoHoje=g=>(g.checkins||[]).some(c=>c.d===hoje());
 /* o que o anel mostra: fração de 0 a 1 e o texto do meio */
 function anel(g){const t=tipoDe(g);
@@ -207,7 +206,8 @@ function vResumo(gs){if(!gs.length)return '';
 /* gaveta: abre por cima, com abas */
 function vGaveta(){
   let tit='',corpo='',cor='var(--mar)',ico='',icoBg='';
-  if(S.tab==='mural'&&S.aberta?.startsWith('m:')){const g=visiveis().find(x=>'m:'+x.id===S.aberta);if(!g)return '';tit=g.titulo;cor=corArea(g.area);ico=icoArea(g.area);corpo=vDetMural(g)}
+  if(S.tab==='minhas'&&S.ce){tit='Como está? · '+nomeMes(mesAgora()).toLowerCase();cor='var(--dende)';corpo=vComoEsta()}
+  else if((S.tab==='nos'||S.tab==='mural')&&S.aberta?.startsWith('m:')){const g=visiveis().find(x=>'m:'+x.id===S.aberta);if(!g)return '';tit=g.titulo;cor=corArea(g.area);ico=icoArea(g.area);corpo=vDetMural(g)}
   else if(S.tab==='anos'&&S.aberta?.startsWith('p:')){const pp=pessoasAnos().find(x=>'p:'+x.key===S.aberta);if(!pp)return '';tit=pp.nome;cor=corDe(pp.nome);ico=esc(ini(pp.nome));icoBg=corDe(pp.nome);corpo=vDetPessoa(pp)}
   else if(S.tab!=='minhas')return '';
   else if(S.novo){tit=S.form?.rev?'Confira antes de enviar':'Nova meta';corpo=S.form?.rev?vRevisa():vForm()}
@@ -216,25 +216,26 @@ function vGaveta(){
     <div class="gv-topo"><span class="gv-puxa" aria-hidden="true"></span><div class="row" style="gap:10px;flex-wrap:nowrap">${ico?`<span class="tile-ico" aria-hidden="true"${icoBg?` style="background:${icoBg}"`:''}>${ico}</span>`:''}<h2 id="gv-t" class="sp" style="margin:0;color:var(--tinta)">${esc(tit)}</h2><button class="leve" id="gv-x" data-fecha aria-label="Fechar">✕</button></div></div>
     <div class="gv-corpo">${corpo}</div></section>`}
 function vDet(g){const id=g.id,t=tipoDe(g),usaCal=['uma','frequencia','deixar'].includes(t),ini=comecou(g);
-  const aba=S.aba||(t==='etapas'?'plan':'acomp'),ns=(g.subtarefas||[]).length;
-  const abas=[['acomp','Acompanhar'],['plan',(t==='etapas'?'Etapas':'Planejar')+(ns?` · ${ns}`:'')],['sobre','Sobre a meta']];
+  const liv=ehLivros(g),nl=(g.livros||[]).length,aba=S.aba||(liv?'estante':t==='etapas'?'plan':'acomp'),ns=(g.subtarefas||[]).length;
+  const abas=[...(liv?[['estante','Estante'+(nl?` · ${nl}`:'')]]:[]),['acomp','Acompanhar'],['plan',(t==='etapas'?'Etapas':'Planejar')+(ns?` · ${ns}`:'')],['sobre','Sobre a meta']];
   let h=`<div class="gv-abas" role="tablist">${abas.map(([k,n])=>`<button role="tab" data-aba="${k}" aria-selected="${aba===k}">${n}</button>`).join('')}</div><div class="det">`;
-  if(aba==='acomp'){
+  if(aba==='estante')h+=vEstante(g);
+  else if(aba==='acomp'){
     if(!ini)h+=`<section class="destaque"><p style="margin:0"><strong>Começa em 1º de janeiro.</strong> Até lá, a meta fica como “Não iniciada”, e dá pra ir planejando na aba ${t==='etapas'?'Etapas':'Planejar'}.</p><p class="meta" style="margin:8px 0 0">Se você já quer começar, pode antecipar. O app registra a data.</p><div style="margin-top:8px"><button class="quente" data-antecipa="${esc(id)}">Começar agora</button></div></section>`;
     if(ini&&t!=='etapas'&&!acomp(g))h+=`<section><p style="margin:0">Você escolheu não acompanhar essa meta pelo app. Ela fica aqui pra você revisar no fim do ano.</p><div style="margin-top:10px"><button class="leve" data-acomp="${esc(id)}|1">Quero que o app me ajude nessa meta</button></div></section>`;
     if(ini&&t==='quantidade'&&acomp(g)){const a=anel(g);h+=`<section class="contador"><button class="redondo" data-conta="${esc(id)}|-1" aria-label="Tirar um" ${(g.conta||0)<=0?'disabled':''}>−</button>${svgAnel(a).replace('class="anel"','class="anel grande"')}<button class="redondo quente" data-conta="${esc(id)}|1" aria-label="Somar um">+</button></section><p class="meta" style="text-align:center;margin:4px 0 0">${g.conta||0} de ${g.alvo||'?'}${g.unid?' '+esc(g.unid):''}</p>${(g.conta||0)>=(g.alvo||1)?'<p class="destaque" style="margin:12px 0 0;padding:10px 14px">Você chegou ao número. Se quiser, marque a situação como atingida.</p>':''}`}
     if(ini&&usaCal&&acomp(g)){const deixar=t==='deixar';
       h+=`<section>${t==='frequencia'?`<div class="semana" style="margin-top:0"><strong>${esc(periodo(g))}</strong> · seu ritmo: ${esc(ritmoDe(g))}</div>`:''}${g.prazo?`<div class="semana">${esc(prazoTxt(g.prazo))}</div>`:''}
-      <div class="row" style="margin-top:12px"><input id="ck-${esc(id)}" maxlength="200" placeholder="${deixar?'Uma nota sobre o dia (opcional)':'O que você fez hoje (opcional)'}" value="${esc(S.ckDraft[id]||'')}" style="flex:1 1 180px"><button class="quente" data-ck="${esc(id)}">${feitoHoje(g)?'✓ Salvar nota':deixar?'Consegui hoje':'Fiz hoje'}</button></div>
-      <p class="meta" style="margin:10px 0 0">${deixar?'Marque os dias em que você conseguiu. Os outros ficam em branco, sem marca de erro.':'Toque num dia pra marcar. Tocando de novo, dá pra escrever o que foi ou desmarcar.'}</p>${vCal(g,true)}</section>`}
+      <div class="row" style="margin-top:12px"><input id="ck-${esc(id)}" maxlength="200" placeholder="${g.modelo==='ativ'?'O que você fez e por quanto tempo (ex.: canoa, 1h)':deixar||g.modelo==='comida'?'Uma nota sobre o dia (opcional)':'O que você fez hoje (opcional)'}" value="${esc(S.ckDraft[id]||'')}" style="flex:1 1 180px"><button class="quente" data-ck="${esc(id)}">${feitoHoje(g)?'✓ Salvar nota':deixar?'Consegui hoje':'Fiz hoje'}</button></div>
+      <p class="meta" style="margin:10px 0 0">${g.modelo==='comida'?'Sem contar calorias nem peso. ':''}${deixar?'Marque os dias em que você conseguiu. Os outros ficam em branco, sem marca de erro.':'Toque num dia pra marcar. Tocando de novo, dá pra escrever o que foi ou desmarcar.'}</p>${vCal(g,true)}</section>`}
     if(ini)h+=`<section><div class="grid2">${t==='uma'?`<div><label for="pg-${esc(id)}">Quanto já andou: <span id="pgv-${esc(id)}">${g.progresso||0}%</span></label><input type="range" min="0" max="100" step="5" id="pg-${esc(id)}" data-pg="${esc(id)}" value="${g.progresso||0}"></div>`:''}
       <div><label for="st-${esc(id)}">Como está</label><select id="st-${esc(id)}" data-st="${esc(id)}">${OPC.map(k=>`<option value="${k}"${stDe(g)===k?' selected':''}>${STATUS[k][0].replace(/^[✓✕] /,'')}</option>`).join('')}</select></div></div>
       ${g.antecipada?`<p class="meta" style="margin:8px 0 0">Você começou antes, em ${esc(quando(g.antecipada))}.</p>`:''}
       ${t!=='etapas'&&acomp(g)?`<div style="margin-top:6px"><button class="leve" data-acomp="${esc(id)}|0" style="padding-left:0">Parar de acompanhar essa meta</button></div>`:''}</section>`;
-    if((g.torcida||[]).length)h+=`<p class="destaque" style="margin:16px 0 0;padding:12px 16px">💛 Apoiando você nessa meta: <strong>${(g.torcida||[]).map(u=>esc(nomeUid(u))).join(', ')}</strong></p>`;
-    h+=`<p class="meta" style="margin:16px 0 0">🔒 Só você vê o progresso, o calendário e o planejamento. Quem pode ver a meta enxerga só a situação.</p>`}
+    if((g.torcida||[]).length)h+=`<p class="destaque" style="margin:16px 0 0;padding:12px 16px">Apoiando você nessa meta: <strong>${(g.torcida||[]).map(u=>esc(nomeUid(u))).join(', ')}</strong></p>`;
+    h+=`<p class="meta" style="margin:16px 0 0">Só você vê o progresso, o calendário e o planejamento. Quem pode ver a meta enxerga só a situação.</p>`}
   else if(aba==='plan')h+=vSubs(g);
-  else{h+=`<section style="padding-top:12px"><p class="meta" style="margin:0">${esc(icoArea(g.area))} ${esc(g.area)} · ${esc(resumoTipo(g))} · incluída em ${esc(quando(g.criada))}${g.ajustada?` · ajustada em ${esc(quando(g.ajustada))}`:''}</p>${g.porque?`<p style="margin:8px 0 0">${esc(g.porque)}</p>`:''}${vHist(g)}</section>
+  else{h+=`<section style="padding-top:12px"><p class="meta" style="margin:0">${icoArea(g.area)} ${esc(g.area)} · ${esc(resumoTipo(g))} · incluída em ${esc(quando(g.criada))}${g.ajustada?` · ajustada em ${esc(quando(g.ajustada))}`:''}</p>${g.porque?`<p style="margin:8px 0 0">${esc(g.porque)}</p>`:''}${vHist(g)}</section>
     <section><label>Quem vê</label>${tog(id,g.vis,g.leitores)}</section><section>${vAjuste(g)}</section>`}
   return h+'</div>'}
 function vSubs(g){const id=g.id,s=g.subtarefas||[],et=tipoDe(g)==='etapas';
@@ -285,7 +286,7 @@ function vCampos(fk,f){const t=TIPOS[f.tipo]?f.tipo:'uma',freq=['dia','semana','
   return h}
 const acompCampo=on=>`<label style="display:flex;gap:10px;align-items:flex-start;margin:0;font-weight:400"><input type="checkbox" id="novo-acomp" data-f="acomp" ${on?'checked':''} style="width:22px;min-height:22px;margin-top:2px;accent-color:var(--mar-t)"><span><strong>Quero que o app me ajude nesse caminho</strong><br><span class="meta">A meta ganha calendário ou contador, conforme o tipo. Sem isso, ela fica guardada pra revisão no fim do ano. Você muda isso depois, se quiser.</span></span></label>`;
 function vForm(){const f=S.form;return `<form class="card stack" id="f-novo" data-fk="novo" novalidate><h2 style="margin:0">Nova meta</h2>
-  ${vCampos('novo',f)}${f.tipo==='etapas'?'':acompCampo(f.acomp!==false)}
+  ${vModelos(f)}${vCampos('novo',f)}${f.tipo==='etapas'?'':acompCampo(f.acomp!==false)}
   <div><label>Quem vê</label>${tog('f',f.vis,f.leitores)}</div>
   ${f.msg?`<p class="meta" role="alert" style="margin:0;color:var(--fita-t)">${esc(f.msg)}</p>`:''}
   <div class="row"><button class="pri" type="submit">Revisar e enviar</button><button type="button" class="leve" id="b-cancela">Cancelar</button></div></form>`}
@@ -296,74 +297,149 @@ function vRevisa(){const f=S.form,c=campos(f),lin=(r,v)=>v?`<tr><td class="meta"
   <p class="aviso" style="background:var(--sol-c);margin:0"><strong>Esta vira a versão original da meta.</strong> Se mudar depois, o app guarda a original e cada ajuste, com as datas, e quem vê a meta também vê o histórico. As subtarefas, a situação e quem vê você muda quando quiser.</p>
   <div class="row"><button class="pri" id="b-envia">Enviar meta</button><button class="leve" id="b-volta">Voltar e ajustar</button></div></div>`}
 
-/* ---------- placar coletivo: vento do grupo ---------- */
-/* calibrado pra um grupo em que muita gente participa pouco: conta umas 8 pontos por pessoa no mês
-   (alguns dias marcados, uma subtarefa, um apoio) e o ano inteiro vira tempestade com uns 80 por pessoa */
-const pessoasNoApp=()=>Math.max(6,Object.keys(S.perfis||{}).length);
-const NIV=[['Brisa','🍃',0],['Vento','🌬️',10],['Ventania','🌪️',35],['Tempestade','⛈️',80]];
-const niveis=()=>NIV.map(([nome,ico,k])=>({nome,ico,min:k*pessoasNoApp()}));
-const metaDoMes=()=>S.placar?.metaMes||8*pessoasNoApp();
-const PTS=[['Marcar um dia (“Fiz hoje”, “Consegui”) ou dar +1',1],['Concluir uma subtarefa ou etapa',2],['Apoiar a meta de alguém (uma vez por meta)',1],['Meta parcialmente atingida',5],['Meta atingida',10]];
+/* ---------- o gradil: cada passo amarra uma fita ---------- */
+const TOKEN_AREA={'Saúde e corpo':'folha','Trabalho':'sol','Dinheiro':'sol','Relações':'fitinha','Casa':'dende','Aprender':'mar','Viagem':'folha','Lazer':'dende','Espiritualidade':'fitinha','Outra':'mar'};
+const FITA_COR={mar:'var(--mar)',dende:'var(--dende)',fitinha:'var(--fitinha)',sol:'var(--sol)',folha:'var(--folha)'};
+const pessoasNoApp=()=>Math.max(1,Object.keys(S.perfis||{}).length);
 const mesAgora=()=>hoje().slice(0,7);
 const nomeMes=m=>{const s=new Date(+m.slice(0,4),+m.slice(5,7)-1,1).toLocaleDateString('pt-BR',{month:'long'});return s.charAt(0).toUpperCase()+s.slice(1)};
-function nivel(t){const L=niveis();let n=L[0];for(const x of L)if(t>=x.min)n=x;const i=L.indexOf(n);return {...n,prox:L[i+1]||null}}
-/* ganha pontos uma vez só por acontecimento; desmarcar não tira, remarcar não soma de novo */
-async function ganha(key,pts){
+const fitaSvg=(cor,w=14,h=34,rompida=false)=>`<svg class="fita${rompida?' rompida':''}" width="${w}" height="${h}" viewBox="0 0 16 40" aria-hidden="true"><circle cx="8" cy="5" r="4.5" style="fill:${cor}"/>${rompida?`<path d="M5 8 L4 19 L12 19 L11 8 Z" style="fill:${cor}"/><path class="cai" d="M6 25 L3 39 L8 35 L13 39 L12 25 Z" style="fill:${cor}" transform="rotate(12 8 30)"/>`:`<path d="M5 8 L3 39 L8 34 L13 39 L11 8 Z" style="fill:${cor}"/>`}</svg>`;
+const FITAS_COMO=['Contar como está uma meta no “Como está?” do mês','Marcar um dia (“Fiz hoje”, “Consegui”) ou dar +1','Concluir uma subtarefa ou etapa','Registrar um livro na estante','Apoiar a meta de alguém','Meta parcialmente atingida','Meta atingida: a fita se rompe'];
+function metaDoId(id){return acha(id)||visiveis().find(x=>x.id===id)}
+/* amarra uma fita uma vez só por acontecimento: desmarcar não desamarra, remarcar não amarra de novo */
+async function ganha(key){
   if(!S.user||S.pontos?.ev?.[key])return;
-  S.pontos={...(S.pontos||{}),total:(S.pontos?.total||0)+pts,ev:{...(S.pontos?.ev||{}),[key]:pts}};
-  const m=mesAgora();S.placar={...(S.placar||{}),total:(S.placar?.total||0)+pts,meses:{...(S.placar?.meses||{}),[m]:(S.placar?.meses?.[m]||0)+pts}};
-  S.toast=`+${pts} pro vento do grupo ${nivel(S.placar.total).ico}`;clearTimeout(S._tt);S._tt=setTimeout(()=>{S.toast=null;render()},2600);render();
+  const id=key.split(':')[1],g=metaDoId(id),tk=TOKEN_AREA[g?.area]||'mar',rompe=/^sit:.*:cumprida$/.test(key),m=mesAgora(),novoMes=!S.pontos?.ev?.['m:'+m];
+  const ev={[key]:1,...(novoMes?{['m:'+m]:1}:{})};
+  S.pontos={...(S.pontos||{}),total:(S.pontos?.total||0)+1,ev:{...(S.pontos?.ev||{}),...ev}};
+  const P=S.placar||{};
+  S.placar={...P,total:(P.total||0)+1,rompidas:(P.rompidas||0)+(rompe?1:0),cores:{...(P.cores||{}),[tk]:(P.cores?.[tk]||0)+1},meses:{...(P.meses||{}),[m]:(P.meses?.[m]||0)+1},pessoas:{...(P.pessoas||{}),[m]:(P.pessoas?.[m]||0)+(novoMes?1:0)}};
+  S.toast=rompe?'Uma fita se rompeu: meta realizada!':'Uma fita amarrada no gradil do grupo';clearTimeout(S._tt);S._tt=setTimeout(()=>{S.toast=null;render()},2600);render();
   const bt=writeBatch(db);
-  bt.set(doc(db,'pontos',S.user.uid+'_'+ANO),{uid:S.user.uid,ano:ANO,total:increment(pts),ev:{[key]:pts}},{merge:true});
-  bt.set(doc(db,'placar',String(ANO)),{total:increment(pts),meses:{[m]:increment(pts)}},{merge:true});
-  try{await bt.commit()}catch(e){console.warn('pontos',e)}}
-function vPlacarMini(){const t=S.placar?.total||0,n=nivel(t);
-  return `<button class="placar-mini" data-tab="vento"><span class="placar-ico" aria-hidden="true">${n.ico}</span><span class="sp"><strong>${n.nome}</strong> · ${t} ponto${t!==1?'s':''} juntos</span><span class="meta">ver o jogo ›</span></button>`}
-function vVento(){const L=niveis(),t=S.placar?.total||0,ms=Object.entries(S.placar?.meses||{}).sort(([a],[b])=>a.localeCompare(b)),mx=Math.max(1,...ms.map(([,v])=>v),metaDoMes());
-  return `<div class="stack"><div class="card stack"><div><p class="rot">O que é isso</p><h2 style="margin:0 0 6px">Um jogo em que todo mundo joga junto</h2>
-    <p style="margin:0">Cada passo que alguém dá nas próprias metas sopra o vento do grupo. Marcar um dia, concluir uma subtarefa, apoiar um amigo: tudo vira ponto pro mesmo placar. A ideia é ver o vento crescer junto ao longo do ano, de brisa a tempestade.</p></div>
-    <ul class="passos" style="margin:0"><li><strong>Ninguém joga contra ninguém.</strong> Não tem ranking, e o placar não guarda de quem veio cada ponto.</li><li><strong>Sem cobrança.</strong> Pontos nunca se perdem, não tem sequência de dias pra quebrar, e dia em branco não tira nada.</li><li><strong>Metas “Só eu” também contam</strong>, sem dizer de quem.</li><li>Você vê só quanto <strong>você</strong> ajudou.</li></ul></div>
-    ${vPlacar()}
-    <div class="card"><h2>Como o grupo ganha pontos</h2><table class="tbl"><tbody>${PTS.map(([a,p])=>`<tr><td>${a}</td><td style="text-align:right;white-space:nowrap"><strong>+${p}</strong></td></tr>`).join('')}</tbody></table><p class="meta" style="margin:8px 0 0">Cada coisa conta uma vez só: desmarcar e marcar de novo o mesmo dia não soma outra vez.</p></div>
-    <div class="card"><h2>Os ventos</h2><ul class="ck niveis">${L.map(x=>`<li class="row${t>=x.min?' on':''}"><span class="placar-ico">${x.ico}</span><strong class="sp">${x.nome}</strong><span class="meta">${x.min?`a partir de ${x.min} pontos`:'começo'}${t>=x.min?' · ✓':''}</span></li>`).join('')}</ul><p class="meta" style="margin:8px 0 0">Os níveis e a meta do mês crescem conforme mais gente entra no app (${pessoasNoApp()} pessoas agora).</p></div>
-    ${ms.length?`<div class="card"><h2>Mês a mês</h2>${ms.map(([m,v])=>`<div class="ano-linha" style="margin:8px 0"><b>${esc(nomeMes(m).slice(0,3))}</b><div class="placar-bar sp" style="margin:0"><i style="width:${Math.round(v/mx*100)}%"></i></div><span class="meta" style="min-width:5.5em;text-align:right">${v} ponto${v!==1?'s':''}</span></div>`).join('')}</div>`:''}</div>`}
-function vPlacar(){const t=S.placar?.total||0,n=nivel(t),m=mesAgora(),nm=S.placar?.meses?.[m]||0,meta=metaDoMes();
-  const pct=n.prox?Math.round((t-n.min)/(n.prox.min-n.min)*100):100,bateu=nm>=meta;
-  return `<div class="placar"><div class="row" style="gap:12px;flex-wrap:nowrap"><span class="placar-ico grande" aria-hidden="true">${n.ico}</span><div class="sp"><p class="rot" style="margin:0">Vento do grupo · ${ANO}</p><strong class="placar-n">${n.nome}</strong> <span class="meta">${t} ponto${t!==1?'s':''} juntos</span></div></div>
-    <div class="placar-niveis" aria-hidden="true">${niveis().map(x=>`<span class="${t>=x.min?'on':''}">${x.ico}</span>`).join('<i></i>')}</div>
-    <div class="placar-bar" role="img" aria-label="${pct}% até o próximo nível"><i style="width:${pct}%"></i></div>
-    <p class="meta" style="margin:6px 0 0">${n.prox?`Faltam ${n.prox.min-t} pontos pro grupo virar <strong>${n.prox.nome}</strong> ${n.prox.ico}`:'O grupo chegou na tempestade! 🎉'}</p>
-    <div class="placar-mes">${svgAnel({f:Math.min(1,nm/meta),txt:String(nm),sub:`de ${meta}`}).replace('class="anel"','class="anel" style="--cor:var(--dende)"')}<div>${bateu?`<strong>🎉 Batemos a meta de ${nomeMes(m).toLowerCase()}!</strong><br><span class="meta">${nm} pontos juntos, e contando.</span>`:`<strong>Meta de ${nomeMes(m).toLowerCase()}</strong><br><span class="meta">${nm} de ${meta} pontos juntos</span>`}</div></div>
-    <p class="meta" style="margin:10px 0 0">Você ajudou com <strong>${S.pontos?.total||0}</strong> ponto${(S.pontos?.total||0)!==1?'s':''} este ano. Só você vê esse número: o placar não mostra de quem vem cada ponto.</p>
-    ${S.tab==='vento'?'':`<details style="margin-top:8px"><summary>Como o grupo ganha pontos</summary><table class="tbl" style="margin-top:6px"><tbody>${PTS.map(([a,p])=>`<tr><td>${a}</td><td style="text-align:right;white-space:nowrap"><strong>+${p}</strong></td></tr>`).join('')}</tbody></table>
-    <p class="meta" style="margin:8px 0 0">Pontos nunca se perdem. Não tem sequência pra quebrar, e dia em branco não tira nada. Metas “Só eu” também contam, sem dizer de quem.</p></details>`}
-    ${S.admin?`<div class="row" style="margin-top:10px"><label for="pl-meta" style="margin:0">Meta do mês</label><input id="pl-meta" type="number" min="10" max="100000" value="${meta}" style="width:110px"><button class="leve" id="b-plmeta">Salvar</button>${S.placar?.metaMes?'<button class="leve" id="b-plauto">Voltar ao automático</button>':''}</div><p class="meta" style="margin:4px 0 0">Automático: 8 pontos por pessoa no app (${8*pessoasNoApp()} agora). Os níveis também crescem com o grupo.</p>`:''}</div>`}
-
+  bt.set(doc(db,'pontos',S.user.uid+'_'+ANO),{uid:S.user.uid,ano:ANO,total:increment(1),ev},{merge:true});
+  bt.set(doc(db,'placar',String(ANO)),{total:increment(1),cores:{[tk]:increment(1)},meses:{[m]:increment(1)},...(rompe?{rompidas:increment(1)}:{}),...(novoMes?{pessoas:{[m]:increment(1)}}:{})},{merge:true});
+  try{await bt.commit()}catch(e){console.warn('fita',e)}}
+/* desenha até 96 fitas, nas cores que o grupo usou, num arranjo que não muda a cada visita */
+function fitasDoGradil(){const P=S.placar||{},tot=P.total||0,mostra=Math.min(tot,96),cores=P.cores||{};
+  const ks=Object.keys(FITA_COR),soma=ks.reduce((s,k)=>s+(cores[k]||0),0)||1,lista=[];
+  ks.forEach(k=>{const n=Math.round((cores[k]||0)/soma*mostra);for(let i=0;i<n;i++)lista.push(k)});
+  while(lista.length<mostra)lista.push('mar');lista.length=mostra;
+  let s=7;const rnd=()=>(s=(s*9301+49297)%233280)/233280;
+  for(let i=lista.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[lista[i],lista[j]]=[lista[j],lista[i]]}
+  const rp=Math.min(P.rompidas||0,mostra),passo=rp?mostra/rp:0,rset=new Set(Array.from({length:rp},(_,i)=>Math.floor(i*passo+passo/2)));
+  return {tot,mostra,lista:lista.map((k,i)=>({cor:FITA_COR[k],rompida:rset.has(i),gira:Math.round(rnd()*12-6)}))}}
+function vGradil(){const G=fitasDoGradil(),linhas=Math.max(2,Math.ceil(G.mostra/16)),slots=[];
+  for(let i=0;i<linhas*16;i++)slots.push(G.lista[i]||null);const r=S.placar?.rompidas||0;
+  return `<div class="gradil" role="img" aria-label="Gradil com ${G.tot} fita${G.tot!==1?'s':''} amarrada${G.tot!==1?'s':''}, ${r} rompida${r!==1?'s':''}">${Array.from({length:linhas},(_,l)=>`<div class="gr-linha">${slots.slice(l*16,l*16+16).map(f=>`<span class="gr-slot">${f?`<span class="gr-fita" style="transform:rotate(${f.gira}deg)">${fitaSvg(f.cor,13,40,f.rompida)}</span>`:''}</span>`).join('')}</div>`).join('')}</div>`}
+/* ---------- nós ---------- */
+function vNos(){const P=S.placar||{},m=mesAgora(),pm=P.pessoas?.[m]||0,np=pessoasNoApp(),eu=S.pontos?.total||0,tot=P.total||0,rp=P.rompidas||0;
+  let h=`<div class="stack">`;
+  if(S.ano===ANO){
+    h+=`<div class="card stack"><div class="row" style="gap:8px"><h2 class="sp" style="margin:0">O gradil de ${ANO}</h2><span class="meta">${tot} fita${tot!==1?'s':''} · ${rp} rompida${rp!==1?'s':''}</span></div>${vGradil()}
+      ${tot>96?`<p class="meta" style="margin:0">E mais ${tot-96} fitas amarradas.</p>`:''}${tot?'':'<p style="margin:0">O gradil ainda está vazio. A primeira fita pode ser sua.</p>'}
+      <p class="meta" style="margin:0">Cada fita é um passo que alguém deu. Fita rompida é meta realizada: no Bonfim, é assim que o pedido se cumpre. Ninguém vê de quem é cada fita.</p>
+      <details><summary>Como amarrar fitas</summary><ul class="ck">${FITAS_COMO.map(a=>`<li>${a}</li>`).join('')}</ul><p class="meta" style="margin:8px 0 0">Cada coisa amarra uma fita uma vez só. Fitas nunca se perdem, e dia em branco não tira nada. Metas “Só eu” também amarram fitas, sem dizer de quem.</p></details></div>
+      <div class="card stack mes-gente"><strong class="mes-tit">${nomeMes(m)}: ${pm} de ${np} pessoa${np!==1?'s':''} já ${pm===1?'amarrou':'amarraram'} fita</strong><div class="bolinhas" role="img" aria-label="${pm} de ${np}">${Array.from({length:np},(_,i)=>`<span class="${i<pm?'on':''}"></span>`).join('')}</div><p class="meta" style="margin:0">A meta do mês é todo mundo passar por aqui pelo menos uma vez. Sua parte: ${eu} fita${eu!==1?'s':''} este ano (só você vê).</p></div>`;
+    if(S.clubes?.length)h+=`<div class="card stack"><div class="row" style="gap:8px"><h3 class="sp" style="margin:0">Suas conversas de livro</h3><span class="meta">${S.clubes.length}</span></div><div>${S.clubes.map(c=>`<button class="linha-clube" data-clube="${esc(c.id)}"><span class="lombada" style="background:${FITA_COR[corLivro(c.id)]}"></span><span class="sp"><strong>${esc(c.titulo||'Livro')}</strong><br><span class="meta">${(c.membros||[]).length} pessoa${(c.membros||[]).length!==1?'s':''} na conversa</span></span><span aria-hidden="true">›</span></button>`).join('')}</div></div>`}
+  return h+vMural()+'</div>'}
+/* ---------- épocas e o "Como está?" do mês ---------- */
+function epocaAtual(){const h=hoje(),y=+h.slice(0,4),mm=+h.slice(5,7);if(y<ANO||mm===1)return 'virada';if(mm===12)return 'revisar';return 'viver'}
+const PONTO_ST={nao_iniciada:'var(--funda)',andamento:'var(--mar)',parte:'var(--sol)',cumprida:'var(--folha)'};
+const metasCE=()=>S.minhas.filter(g=>anoDe(g)===ANO&&comecou(g)).sort(porData);
+function vEpoca(gs){const e=epocaAtual(),m=mesAgora(),comec=gs.filter(comecou);
+  const pill=(k,t)=>`<span class="ep${e===k?' on':''}"${e===k?' aria-current="true"':''}>${t}</span>`;
+  let h=`<div class="epoca" role="group" aria-label="Época do ano">${pill('virada','Virada')}${pill('viver','Viver o ano')}${pill('revisar','Revisar')}</div>`;
+  if(comec.length){const feitas=comec.filter(g=>S.pontos?.ev?.[`ce:${g.id}:${m}`]).length;
+    h+=feitas<comec.length?`<button class="cartao-ce" id="b-ce"><span class="ce-fitas" aria-hidden="true">${comec.slice(0,3).map(g=>fitaSvg(corArea(g.area),14,36)).join('')}</span><span class="sp"><strong>Como está? · ${nomeMes(m).toLowerCase()}</strong><br><span class="meta">Um minuto pra contar como andam ${comec.length===1?'sua meta':'suas '+comec.length+' metas'}. Cada uma amarra uma fita no gradil do grupo.</span></span><span class="seta" aria-hidden="true">›</span></button>`
+      :`<div class="cartao-ce feito"><span class="sp"><strong>Como está? de ${nomeMes(m).toLowerCase()}: feito</strong><br><span class="meta">Suas fitas do mês já estão no gradil. Até o mês que vem.</span></span></div>`}
+  else if(e==='virada')h+=`<div class="cartao-ce"><span class="sp"><strong>Virada</strong><br><span class="meta">Tempo de escrever as metas de ${ANO}. Elas começam em 1º de janeiro, e o “Como está?” do mês aparece aqui.</span></span></div>`;
+  return h}
+function vComoEsta(){const m=mesAgora(),gs=metasCE(),C=S.ce,i=C.i,n=gs.length;
+  if(i>=n){const q=C.feitas;return `<div class="det stack" style="padding-top:12px"><div class="row" style="gap:6px" aria-hidden="true">${C.cores.map(c=>fitaSvg(c.cor,20,52,c.rompe)).join('')}</div><h3 style="margin:0">${q?`Pronto! ${q===1?'1 fita amarrada':q+' fitas amarradas'}`:'Tudo bem, fica pra depois'}</h3><p style="margin:0">${q?'Suas fitas já estão no gradil do grupo, junto com as do pessoal. Até o mês que vem.':'Você pode voltar quando quiser. Nada se perde.'}</p>${C.cores.some(c=>c.rompe)?'<p class="destaque" style="margin:0;padding:10px 14px;background:var(--folha-c);color:var(--folha-t)"><strong>Uma fita se rompeu: meta realizada!</strong></p>':''}<div class="row"><button class="pri" data-tab="nos">Ver o gradil do grupo</button><button class="leve" data-fecha>Fechar</button></div></div>`}
+  const g=gs[i],k=C.esc[g.id]||stDe(g);
+  return `<div class="det stack" style="padding-top:10px"><div class="row" style="gap:10px"><div class="bar sp"><i style="width:${Math.round(i/n*100)}%"></i></div><span class="meta">${i+1} de ${n}</span></div>
+    <div class="row" style="gap:12px;flex-wrap:nowrap;align-items:flex-start">${fitaSvg(corArea(g.area),18,44)}<div><span class="meta">${esc(g.area)}</span><h3 style="margin:0">${esc(g.titulo)}</h3><span class="meta">${esc(linha(g))}</span></div></div>
+    <p style="margin:0;font-weight:600">Como está essa meta?</p><div class="opcoes">${OPC.map(x=>`<button class="opcao" data-cesel="${x}" aria-pressed="${k===x}"><span class="ponto" style="background:${PONTO_ST[x]}"></span>${STATUS[x][0].replace(/^[✓✕] /,'')}</button>`).join('')}</div>
+    <div class="row"><button class="leve" id="b-cepula">Pular</button><span class="sp"></span><button class="pri" id="b-cesegue">${i===n-1?'Terminar':'Próxima'}</button></div>
+    <p class="meta" style="margin:0">Cada meta que você conta amarra uma fita no gradil do grupo. Ninguém vê de quem é cada fita.</p></div>`}
+/* ---------- metas prontas ---------- */
+const MODELOS=[['livros','Ler livros','Lazer','Estante e clube do livro',{t:'Ler mais livros',tipo:'frequencia',freq:'mes',vezes:1}],
+  ['ativ','Atividade física','Saúde e corpo','Registro de treinos',{t:'Fazer atividade física',tipo:'frequencia',freq:'semana',vezes:3}],
+  ['comida','Alimentação','Saúde e corpo','Dias de comida de verdade',{t:'Comer comida de verdade, com calma',tipo:'frequencia',freq:'dia',vezes:1}],
+  ['aprender','Aprender algo novo','Aprender','Etapas e anotações',{t:'Aprender ',tipo:'etapas'}]];
+const MODELO_TXT={livros:'Vem com uma estante pra registrar cada livro e uma conversa por livro com quem do grupo também leu.',ativ:'O calendário pede o que você fez e por quanto tempo, tipo “canoa, 1h”.',comida:'Um calendário pra marcar os dias em que você comeu do jeito que queria. Sem contar calorias nem peso.',aprender:'Por etapas. Cada etapa tem espaço pra uma anotação ou um link.'};
+function vModelos(f){return `<div><label>Comece por uma meta pronta (opcional)</label><div class="modelos">${MODELOS.map(([k,n,a,j])=>`<button type="button" class="modelo" data-modelo="${k}" aria-pressed="${f.modelo===k}"><span class="modelo-n">${icoArea(a)}<strong>${n}</strong></span><span class="meta">${j}</span></button>`).join('')}</div>${f.modelo?`<p class="aviso" style="background:var(--sol-c);margin:8px 0 0">${MODELO_TXT[f.modelo]}</p>`:''}</div>`}
+/* ---------- estante de livros e clube do livro ---------- */
+const ehLivros=g=>g.modelo==='livros'||/livro/i.test(g.titulo||'');
+const slugLivro=t=>String(t||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,60)||'livro';
+const REAC=['Amei','Gostei','Ok','Larguei'];
+const corLivro=k=>Object.keys(FITA_COR)[[...String(k)].reduce((s,c)=>s+c.charCodeAt(0),0)%5];
+function vEstante(g){const id=g.id,ls=[...(g.livros||[])].sort((a,b)=>(b.em||0)-(a.em||0)),F=S.lv?.id===id?S.lv:null,ano=ls.length;
+  let h=`<section style="padding-top:12px"><div class="row" style="gap:12px;flex-wrap:nowrap">${svgAnel({f:Math.min(1,ano/12),txt:String(ano),sub:ano===1?'livro':'livros'})}<div><strong>${ano} livro${ano!==1?'s':''} na estante</strong><br><span class="meta">Registrar um livro amarra uma fita no gradil${tipoDe(g)==='frequencia'?' e marca o dia no calendário':''}.</span></div></div></section>`;
+  if(!F)h+=`<section><button class="pri" data-lvnovo="${esc(id)}">Registrar um livro</button></section>`;
+  else h+=`<section class="stack"><h3 style="margin:0">Terminei um livro</h3><div><label for="lv-t">Título</label><input id="lv-t" maxlength="120" value="${esc(F.t)}"></div><div><label for="lv-a">Quem escreveu (opcional)</label><input id="lv-a" maxlength="80" value="${esc(F.a)}"></div>
+    <div><label>Como foi?</label><div class="chips" role="group" aria-label="Como foi" style="margin-top:0">${REAC.map(r=>`<button type="button" class="chip" data-lvreac="${r}" aria-pressed="${F.r===r}">${r}</button>`).join('')}</div></div>
+    <label class="check"><input type="checkbox" id="lv-c" ${F.c?'checked':''}><span>Entrar na conversa do grupo sobre esse livro</span></label>
+    <div class="row"><button class="pri" data-lvsalva="${esc(id)}">Pôr na estante</button><button class="leve" data-lvcancela>Cancelar</button></div></section>`;
+  h+=`<section><h3 style="margin:0 0 8px">Sua estante</h3>${ls.length?ls.map(l=>vLivro(g,l)).join(''):'<p class="meta" style="margin:0">Nenhum livro ainda. O primeiro que você terminar aparece aqui.</p>'}<p class="meta" style="margin:10px 0 0">A estante aparece pra quem pode ver essa meta. Cada conversa de livro reúne só quem leu e quis entrar.</p></section>`;
+  return h}
+function vLivro(g,l){const ab=S.lvAberto===l.id,k=slugLivro(l.t);
+  let h=`<div class="livro"><button class="livro-topo" data-lvabre="${esc(g.id)}|${esc(l.id)}" aria-expanded="${ab}"><span class="lombada" style="background:${FITA_COR[corLivro(k)]}"></span><span class="sp"><strong>${esc(l.t)}</strong><br><span class="meta">${l.a?esc(l.a)+' · ':''}terminei em ${esc(nomeMes(l.mes||mesAgora()).toLowerCase())}</span></span>${l.r?`<span class="selo s-parte">${esc(l.r)}</span>`:''}</button>`;
+  if(ab){h+=`<div class="livro-papo">`;
+    if(!l.c)h+=`<p style="margin:0">Você não entrou na conversa desse livro. Ninguém do grupo sabe que você leu.</p><div><button data-lventra="${esc(g.id)}|${esc(l.id)}">Entrar na conversa do grupo</button></div>`;
+    else{const P=S.papo?.key===k?S.papo:{msgs:[],membros:0};
+      h+=`<p class="meta" style="margin:0;font-weight:600;color:var(--dende-t)">Conversa do grupo sobre esse livro${P.membros?` · ${P.membros} pessoa${P.membros!==1?'s':''}`:''}</p>`;
+      h+=P.msgs.length?`<div class="chat" style="margin:0">${P.msgs.map(m=>{const eu=m.uid===S.user.uid,ver=!m.sp||eu||S.vistos?.[m.id];return `<div class="msg ${eu?'u':'a'}"><span class="meta" style="display:block;font-size:12px;line-height:16px">${esc(eu?'Você':nomeUid(m.uid))}</span>${ver?esc(m.txt):`<button class="leve" data-spver="${esc(m.id)}" style="padding:0;min-height:32px">Spoiler · toque pra ver</button>`}</div>`}).join('')}</div>`:'<p class="meta" style="margin:0">Ninguém escreveu ainda. Começa você?</p>';
+      h+=`<div class="row"><label for="pp-t" class="sr-only">Mensagem sobre ${esc(l.t)}</label><input id="pp-t" maxlength="1000" placeholder="Escreva sobre o livro" value="${esc(S.papoDraft||'')}" style="flex:1 1 180px"><button data-ppenvia="${esc(k)}">Enviar</button></div>
+        <label class="check"><input type="checkbox" id="pp-sp" ${S.papoSp?'checked':''}><span>Tem spoiler (fica escondida até tocarem)</span></label><div><button class="leve" data-lvsai="${esc(g.id)}|${esc(l.id)}" style="padding-left:0">Sair da conversa</button></div>`}
+    h+='</div>'}
+  return h+'</div>'}
+let papoSubs=[];
+function fechaPapo(){papoSubs.forEach(u=>{try{u()}catch{}});papoSubs=[];S.papo=null}
+function abrePapo(k){fechaPapo();S.papo={key:k,msgs:[],membros:0};
+  papoSubs.push(onSnapshot(query(collection(db,'clube',k,'msgs'),limit(300)),sn=>{if(S.papo?.key!==k)return;S.papo.msgs=sn.docs.map(d=>({...d.data(),id:d.id})).sort((a,b)=>(a.em||0)-(b.em||0));render()},e=>console.warn('papo',e)));
+  papoSubs.push(onSnapshot(doc(db,'clube',k),sn=>{if(S.papo?.key!==k)return;S.papo.membros=(sn.data()?.membros||[]).length;render()},e=>console.warn('clube',e)))}
+/* entra na conversa do livro: cria se ainda não existe; o título fica com quem abriu */
+async function entraClube(k,t,a){const ref=doc(db,'clube',k),uid=S.user.uid;
+  await setDoc(ref,{membros:arrayUnion(uid)},{merge:true});
+  try{const s=await getDoc(ref);if(!s.data()?.titulo)await updateDoc(ref,{titulo:t,autor:a||''})}catch(e){console.warn('clube título',e)}}
+const saiClube=k=>updateDoc(doc(db,'clube',k),{membros:arrayRemove(S.user.uid)});
+/* ---------- convite por link ---------- */
+const linkConvite=()=>S.convite?.token?`${location.origin}${location.pathname}?c=${S.convite.token}`:'';
+function vConviteAdm(){const url=linkConvite();
+  return `<div class="card stack"><div><p class="rot">Link de convite</p><h2 style="margin:0">Quem tiver o link entra sozinho</h2><p class="meta" style="margin:6px 0 0">Mande no grupo. A pessoa entra com Google ou cria uma senha, sem você precisar cadastrar o e-mail. Se o link vazar, troque: o antigo para de funcionar, e quem já entrou continua.</p></div>
+  ${url?`<div class="row"><label for="cv-link" class="sr-only">Link de convite</label><input id="cv-link" readonly value="${esc(url)}" style="flex:1 1 220px"><button class="pri" id="b-cvcopia">Copiar</button></div><div><button class="leve" id="b-cvnovo" style="padding-left:0">Trocar o link</button></div>`:`<div><button class="pri" id="b-cvnovo">Criar o link de convite</button></div>`}</div>`}
+/* ---------- navegação ---------- */
+const ICO_NAV={minhas:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/>',nos:'<circle cx="8" cy="9" r="3.5"/><circle cx="17" cy="9" r="3"/><path d="M2 20c0-3.5 2.7-6 6-6s6 2.5 6 6"/><path d="M15 14.5c3.3 0 6 2 6 5.5"/>',anos:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>'};
+const svgNav=k=>`<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICO_NAV[k]}</svg>`;
+const GEAR='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>';
+function vNav(){const atual=S.tab==='mural'||S.tab==='vento'?'nos':S.tab;
+  return `<nav class="navbaixo" aria-label="Navegação principal">${[['minhas','Eu'],['nos','Nós'],['anos','Anos']].map(([k,t])=>`<button data-tab="${k}"${atual===k?' aria-current="page"':''}>${svgNav(k)}<span>${t}</span></button>`).join('')}</nav>`}
 /* ---------- mural ---------- */
 const nomeUid=u=>S.perfis[u]?.apelido||'Alguém';
 function visiveis(){const m=new Map();for(const g of [...S.grupo,...S.comigo])m.set(g.id,g);for(const g of S.minhas)if(g.vis!=='privada')m.set(g.id,g);return [...m.values()]}
 const apoiando=g=>(g.torcida||[]).includes(S.user.uid);
 function mTile(g,u){const st=STATUS[stDe(g)],eu=u===S.user.uid;
   return `<article class="tile mtile" style="--cor:${corArea(g.area)}"><button class="tile-abre" data-abre="m:${esc(g.id)}" aria-haspopup="dialog">
-    <span class="tile-topo"><span class="tile-ico" aria-hidden="true">${icoArea(g.area)}</span><span class="tile-area">${esc(g.area)}</span>${g.vis==='algumas'?`<span class="tile-vis" title="${eu?'Algumas pessoas':'Pra poucos'}" aria-label="${eu?'Algumas pessoas':'Pra poucos'}">👀</span>`:''}</span>
+    <span class="tile-topo"><span class="tile-ico" aria-hidden="true">${icoArea(g.area)}</span><span class="tile-area">${esc(g.area)}</span>${g.vis==='algumas'?`<span class="tile-vis">${eu?'algumas':'pra poucos'}</span>`:''}</span>
     <span class="tile-tit">${esc(g.titulo)}</span><span class="tile-pe"><span class="selo ${st[1]}">${st[0]}</span></span></button>
-    ${eu?'':`<button class="tile-acao cheer" data-apoia="${esc(g.id)}" aria-pressed="${apoiando(g)}">${apoiando(g)?'💛 Apoiando':'🤍 Apoiar'}</button>`}</article>`}
+    ${eu?'':`<button class="tile-acao cheer" data-apoia="${esc(g.id)}" aria-pressed="${apoiando(g)}">${apoiando(g)?'Apoiando':'Apoiar'}</button>`}</article>`}
 function vMural(){
-  const todas=visiveis(),gs=todas.filter(g=>anoDe(g)===S.ano);if(!gs.length)return vAnosChips(todas)+`<div class="card vazio"><p class="rot">Mural do grupo · ${S.ano}</p><p class="big">Nenhuma meta aberta ainda.</p><p class="meta">Quando alguém abrir uma meta pro grupo, ou escolher você pra ver, ela aparece aqui.</p></div>`+(S.ano===ANO?'<div style="height:16px"></div>'+vPlacarMini():'');
+  const todas=visiveis(),gs=todas.filter(g=>anoDe(g)===S.ano);if(!gs.length)return vAnosChips(todas)+`<div class="card vazio"><p class="rot">Mural do grupo · ${S.ano}</p><p class="big">Nenhuma meta aberta ainda.</p><p class="meta">Quando alguém abrir uma meta pro grupo, ou escolher você pra ver, ela aparece aqui.</p></div>`
   const por={};for(const g of gs)(por[g.dono]=por[g.dono]||[]).push(g);
   const pessoas=Object.entries(por).sort(([a],[b])=>(b===S.user.uid)-(a===S.user.uid));
   const sel=S.mPessoa&&por[S.mPessoa]?S.mPessoa:null;
-  return `<div class="stack">${vAnosChips(todas)}${S.ano===ANO?vPlacarMini():''}
-    <div class="resumo"><div class="row" style="gap:8px"><strong class="sp">Mural ${S.ano}</strong><span class="meta">${pessoas.length} pessoa${pessoas.length>1?'s':''} · ${gs.length} meta${gs.length>1?'s':''}</span></div>${pilha(gs)}
+  return `<div class="stack">${vAnosChips(todas)}
+    <div class="resumo"><div class="row" style="gap:8px"><strong class="sp">Metas abertas · ${S.ano}</strong><span class="meta">${pessoas.length} pessoa${pessoas.length>1?'s':''} · ${gs.length} meta${gs.length>1?'s':''}</span></div>${pilha(gs)}
     ${pessoas.length>1?`<div class="chips" role="group" aria-label="Ver de quem"><button class="chip" data-mpessoa="" aria-pressed="${!sel}">Todo mundo</button>${pessoas.map(([u])=>`<button class="chip chip-av" data-mpessoa="${esc(u)}" aria-pressed="${sel===u}"><span class="av mini" style="background:${corDe(u)}">${esc(ini(nomeUid(u)))}</span>${esc(nomeUid(u))}${u===S.user.uid?' (você)':''}</button>`).join('')}</div>`:''}
     <p class="meta" style="margin:10px 0 0">Aqui aparece só a situação de cada meta. O progresso, o calendário e o planejamento ficam só com a dona. Toque num bloco pra ver os detalhes.</p></div>
     ${pessoas.filter(([u])=>!sel||u===sel).map(([u,ms])=>`<section class="faixa-pessoa"><div class="row" style="gap:10px"><span class="av" style="background:${corDe(u)}">${esc(ini(nomeUid(u)))}</span><h3 class="sp" style="margin:0">${esc(nomeUid(u))}${u===S.user.uid?' <span class="meta">(você)</span>':''}</h3><span class="meta">${ms.length} meta${ms.length>1?'s':''}</span></div>
       <div class="faixa-tiles">${ms.sort(porData).map(g=>mTile(g,u)).join('')}</div></section>`).join('')}</div>`}
-function vDetMural(g){const st=STATUS[stDe(g)],eu=g.dono===S.user.uid;
-  return `<div class="det"><section style="padding-top:12px"><div class="row" style="gap:10px"><span class="av" style="background:${corDe(g.dono)}">${esc(ini(nomeUid(g.dono)))}</span><span class="sp"><strong>${esc(nomeUid(g.dono))}</strong>${eu?' <span class="meta">(você)</span>':''}</span><span class="selo ${st[1]}">${st[0]}</span></div>
-    <p class="meta" style="margin:12px 0 0">${esc(icoArea(g.area))} ${esc(g.area)} · ${esc(resumoTipo(g))}</p>${g.porque?`<p style="margin:8px 0 0">${esc(g.porque)}</p>`:''}
+function vDetMural(g){const st=STATUS[stDe(g)],eu=g.dono===S.user.uid,ls=ehLivros(g)?[...(g.livros||[])].sort((a,b)=>(b.em||0)-(a.em||0)):[];
+  return `<div class="det">${ls.length?`<section style="padding-top:12px"><h3 style="margin:0 0 8px">Estante · ${ls.length} livro${ls.length!==1?'s':''}</h3>${ls.slice(0,30).map(l=>`<div class="livro-topo" style="cursor:default"><span class="lombada" style="background:${FITA_COR[corLivro(slugLivro(l.t))]}"></span><span class="sp"><strong>${esc(l.t)}</strong>${l.a?`<br><span class="meta">${esc(l.a)}</span>`:''}</span>${l.r?`<span class="selo s-parte">${esc(l.r)}</span>`:''}</div>`).join('')}</section>`:''}<section style="padding-top:12px"><div class="row" style="gap:10px"><span class="av" style="background:${corDe(g.dono)}">${esc(ini(nomeUid(g.dono)))}</span><span class="sp"><strong>${esc(nomeUid(g.dono))}</strong>${eu?' <span class="meta">(você)</span>':''}</span><span class="selo ${st[1]}">${st[0]}</span></div>
+    <p class="meta" style="margin:12px 0 0">${icoArea(g.area)} ${esc(g.area)} · ${esc(resumoTipo(g))}</p>${g.porque?`<p style="margin:8px 0 0">${esc(g.porque)}</p>`:''}
     <p class="meta" style="margin:8px 0 0">Incluída em ${esc(quando(g.criada))}${g.ajustada?` · ajustada em ${esc(quando(g.ajustada))}`:''}</p>${vHist(g)}</section>
-    ${eu?`<section><p class="meta" style="margin:0">Pra mexer nessa meta, abra em “Minhas metas”.</p></section>`:`<section><button class="cheer" data-apoia="${esc(g.id)}" aria-pressed="${apoiando(g)}">${apoiando(g)?'💛 Você está apoiando':'🤍 Apoiar essa meta'}</button><p class="meta" style="margin:8px 0 0">Só ${esc(nomeUid(g.dono))} vê quem apoiou. Ninguém vê contagem.</p></section>`}</div>`}
+    ${eu?`<section><p class="meta" style="margin:0">Pra mexer nessa meta, abra em “Minhas metas”.</p></section>`:`<section><button class="cheer" data-apoia="${esc(g.id)}" aria-pressed="${apoiando(g)}">${apoiando(g)?'Você está apoiando':'Apoiar essa meta'}</button><p class="meta" style="margin:8px 0 0">Só ${esc(nomeUid(g.dono))} vê quem apoiou. Ninguém vê contagem.</p></section>`}</div>`}
 
 /* ---------- ano a ano ---------- */
 const SEG=[['cumprida','var(--folha)','atingida'],['parte','var(--sol)','parcialmente atingida'],['andamento','var(--mar)','em andamento'],['nao_iniciada','var(--funda)','não iniciada'],['nao','var(--fita)','não atingida']];
@@ -412,7 +488,7 @@ function vSugsAdm(){const ss=[...S.sugs].sort((a,b)=>(a.lida?1:0)-(b.lida?1:0)||
     <div class="row"><input id="sr-${esc(x.id)}" maxlength="500" placeholder="Responder (opcional)" value="${esc(S.sugResp[x.id]||'')}" style="flex:1 1 180px"><button class="leve" data-sugok="${esc(x.id)}">${x.lida?'Salvar resposta':'Marcar como lida'}</button></div></div>`).join(''):'<p class="meta" style="margin:0">Nada por enquanto.</p>'}</div>`}
 function vAdm(){const A=S.adm;
   const semente=!S.pendentes.some(p=>p.apelido===SEMENTE.apelido);
-  return `<div class="stack">${vPedidos()}${vSugsAdm()}
+  return `<div class="stack">${vConviteAdm()}${vPedidos()}${vSugsAdm()}
   <div class="card stack"><div><p class="rot">Convites</p><h2 style="margin:0">Quem pode entrar</h2><p class="meta" style="margin:6px 0 0">Só entra quem estiver nesta lista. Cada pessoa edita apenas as próprias metas.</p></div>
     <form class="row" id="f-conv"><input id="cv-e" type="email" placeholder="e-mail da pessoa" required style="flex:1 1 220px"><button class="pri" type="submit">Convidar</button></form>
     ${S.convites.length?`<table class="tbl"><tbody>${S.convites.map(c=>`<tr><td>${esc(c.id)}</td><td style="text-align:right"><button class="leve" data-desconv="${esc(c.id)}" style="color:var(--fita-t)">Remover</button></td></tr>`).join('')}</tbody></table>`:'<p class="meta" style="margin:0">Ninguém convidado ainda.</p>'}</div>
@@ -452,8 +528,10 @@ root.addEventListener('input',e=>{const t=e.target,id=t.id||'';
   else if(id.startsWith('ck-'))S.ckDraft[id.slice(3)]=t.value;else if(id.startsWith('dn-'))S.diaDraft[id.slice(3)]=t.value;
   else if(id==='sg-t')S.sug.t=t.value;else if(id.startsWith('sr-'))S.sugResp[id.slice(3)]=t.value;
   else if(id.startsWith('sb-'))S.subDraft[id.slice(3)]=t.value;else if(id.startsWith('rs-'))S.resp[id.slice(3)]=t.value;
+  else if(id==='lv-t'&&S.lv)S.lv.t=t.value;else if(id==='lv-a'&&S.lv)S.lv.a=t.value;else if(id==='pp-t')S.papoDraft=t.value;
   else if(t.dataset.pg){const o=document.getElementById('pgv-'+t.dataset.pg);if(o)o.textContent=t.value+'%'}});
 root.addEventListener('change',e=>{const t=e.target;
+  if(t.id==='lv-c'&&S.lv){S.lv.c=t.checked;return}if(t.id==='pp-sp'){S.papoSp=t.checked;return}
   if(t.dataset.f){const o=FK(t.closest('[data-fk]')?.dataset.fk);if(o){o[t.dataset.f]=valorF(t);if(t.dataset.rr!==undefined||t.type==='checkbox')render()}return}
   if(t.dataset.pg)salvaMeta(t.dataset.pg,{progresso:+t.value});else if(t.dataset.st){if(t.value==='parte'||t.value==='cumprida')ganha(`sit:${t.dataset.st}:${t.value}`,t.value==='cumprida'?10:5);salvaMeta(t.dataset.st,{status:t.value})}
   else if(t.dataset.subf){const [k,s]=par(t.dataset.subf),g=acha(k);if(g&&t.checked)ganha(`st:${k}:${s}`,2);if(g)salvaMeta(k,{subtarefas:(g.subtarefas||[]).map(x=>x.id===s?{...x,f:t.checked}:x)})}
@@ -463,7 +541,8 @@ root.addEventListener('keydown',e=>{const t=e.target;if(e.key!=='Enter')return;
   if(t.id?.startsWith('ck-')){e.preventDefault();root.querySelector(`[data-ck="${CSS.escape(t.id.slice(3))}"]`)?.click()}
   else if(t.id?.startsWith('dn-')){e.preventDefault();root.querySelector(`[data-nota^="${CSS.escape(t.id.slice(3))}|"]`)?.click()}
   else if(t.id?.startsWith('sb-')){e.preventDefault();root.querySelector(`[data-subadd="${CSS.escape(t.id.slice(3))}"]`)?.click()}
-  else if(t.dataset.subt!==undefined){e.preventDefault();t.blur()}});
+  else if(t.dataset.subt!==undefined){e.preventDefault();t.blur()}
+  else if(t.id==='pp-t'){e.preventDefault();root.querySelector('[data-ppenvia]')?.click()}});
 root.addEventListener('submit',async e=>{e.preventDefault();const f=e.target;
   try{
   if(f.id==='f-login'){const L=S.login;L.msg='';const em=normEmail(L.email);
@@ -479,12 +558,46 @@ root.addEventListener('submit',async e=>{e.preventDefault();const f=e.target;
   else if(f.id==='f-arq'){const ms=linhasMetas($('#aq-m').value).map(m=>({titulo:m.titulo,status:'nao_iniciada'}));if(!ms.length)return;
     const ae=normEmail($('#aq-e').value);await setDoc(doc(db,'arquivo',novoId()),{nome:$('#aq-n').value.trim(),ano:+$('#aq-y').value,metas:ms,visivel:false,em:Date.now(),...(ae?{eh:await hashEmail(ae)}:{})});S.ok='Metas antigas adicionadas.';render()}
   }catch(err){falha(err)}});
-const fechaGaveta=()=>{S.aberta=null;S.novo=false;S.form=null;S.ped=null;S.aba=null;render()};
+const confirmaTroca=()=>{if(S._trocaOk&&Date.now()-S._trocaOk<6000){S._trocaOk=0;return true}S._trocaOk=Date.now();S.ok='Toque de novo em “Trocar o link” pra confirmar. O link antigo vai parar de funcionar.';render();return false};
+const fechaGaveta=()=>{S.aberta=null;S.novo=false;S.form=null;S.ped=null;S.aba=null;S.ce=null;S.lv=null;S.lvAberto=null;fechaPapo();render()};
 root.addEventListener('click',e=>{if(e.target.closest('[data-fecha]')){e.stopImmediatePropagation();fechaGaveta()}},true);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&root.querySelector('.gaveta')){e.preventDefault();fechaGaveta()}});
 root.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
   try{
-  if(d.tab){S.tab=d.tab;S.aberta=null;S.novo=false;S.ped=null;S.aba=null;render()}
+  if(d.tab){S.tab=d.tab;S.aberta=null;S.novo=false;S.ped=null;S.aba=null;S.ce=null;S.lv=null;S.lvAberto=null;fechaPapo();render();scrollTo(0,0)}
+  /* "Como está?" do mês */
+  else if(b.id==='b-ce'){S.ce={i:0,esc:{},feitas:0,cores:[]};S.aberta=null;S.novo=false;render()}
+  else if(d.cesel){const g=metasCE()[S.ce?.i];if(g){S.ce.esc[g.id]=d.cesel;render()}}
+  else if(b.id==='b-cepula'){S.ce.i++;render()}
+  else if(b.id==='b-cesegue'){const C=S.ce,g=metasCE()[C.i];if(!g)return;const k=C.esc[g.id]||stDe(g),m=mesAgora();
+    if(k!==g.status)salvaMeta(g.id,{status:k});ganha(`ce:${g.id}:${m}`);if(k==='parte'||k==='cumprida')ganha(`sit:${g.id}:${k}`);
+    C.feitas++;C.cores.push({cor:corArea(g.area),rompe:k==='cumprida'});C.i++;render()}
+  /* metas prontas */
+  else if(d.modelo){const M=MODELOS.find(x=>x[0]===d.modelo);if(!M||!S.form)return;
+    if(S.form.modelo===M[0])S.form.modelo=null;else S.form={...S.form,modelo:M[0],a:M[2],...M[4]};render()}
+  /* estante e clube do livro */
+  else if(d.lvnovo){S.lv={id:d.lvnovo,t:'',a:'',r:'Gostei',c:true};render();$('#lv-t')?.focus()}
+  else if(d.lvcancela!==undefined){S.lv=null;render()}
+  else if(d.lvreac){if(S.lv){S.lv.r=d.lvreac;render()}}
+  else if(d.lvsalva){const id=d.lvsalva,g=acha(id),F=S.lv;if(!g||!F)return;const t=String(F.t||'').trim().slice(0,120);if(!t){S.erro='Escreva o título do livro.';render();return}
+    const a=String(F.a||'').trim().slice(0,80),lid=novoId().slice(0,10),k=slugLivro(t);
+    const patch={livros:[...(g.livros||[]),{id:lid,t,a,r:F.r||'',mes:mesAgora(),em:Date.now(),c:!!F.c}].slice(-200)},tp=tipoDe(g);
+    if(tp==='quantidade')patch.conta=(g.conta||0)+1;else if(tp==='frequencia'&&!feitoHoje(g))patch.checkins=ordCk([{d:hoje(),t:'Terminei '+t},...(g.checkins||[])]);
+    S.lv=null;S.lvAberto=lid;ganha(`lv:${id}:${lid}`);await salvaMeta(id,patch);
+    if(F.c){try{await entraClube(k,t,a)}catch(err){falha(err)}abrePapo(k);render()}}
+  else if(d.lvabre){const [gid,lid]=par(d.lvabre),g=acha(gid),l=(g?.livros||[]).find(x=>x.id===lid);if(!l)return;
+    if(S.lvAberto===lid){S.lvAberto=null;fechaPapo()}else{S.lvAberto=lid;if(l.c)abrePapo(slugLivro(l.t));else fechaPapo()}render()}
+  else if(d.lventra){const [gid,lid]=par(d.lventra),g=acha(gid),l=(g?.livros||[]).find(x=>x.id===lid);if(!l)return;const k=slugLivro(l.t);
+    await salvaMeta(gid,{livros:g.livros.map(x=>x.id===lid?{...x,c:true}:x)});await entraClube(k,l.t,l.a);abrePapo(k);S.ok='Você entrou na conversa sobre '+l.t+'.';render()}
+  else if(d.lvsai){const [gid,lid]=par(d.lvsai),g=acha(gid),l=(g?.livros||[]).find(x=>x.id===lid);if(!l)return;
+    await saiClube(slugLivro(l.t)).catch(()=>{});fechaPapo();await salvaMeta(gid,{livros:g.livros.map(x=>x.id===lid?{...x,c:false}:x)});S.ok='Você saiu da conversa.';render()}
+  else if(d.ppenvia){const t=String(S.papoDraft||'').trim().slice(0,1000);if(!t)return;const k=d.ppenvia,sp=!!S.papoSp;S.papoDraft='';S.papoSp=false;render();
+    await setDoc(doc(db,'clube',k,'msgs',novoId()),{uid:S.user.uid,txt:t,sp,em:Date.now()});$('#pp-t')?.focus()}
+  else if(d.spver){S.vistos={...(S.vistos||{}),[d.spver]:true};render()}
+  else if(d.clube){const k=d.clube;for(const g of S.minhas){const l=(g.livros||[]).find(x=>slugLivro(x.t)===k);if(l){S.tab='minhas';S.aberta=g.id;S._gvVolta=g.id;S.aba='estante';S.lvAberto=l.id;abrePapo(k);render();return}}}
+  /* link de convite */
+  else if(b.id==='b-cvnovo'){if(S.convite?.token&&!confirmaTroca()){return}const token=(novoId()+novoId()).replace(/[^a-z0-9]/gi,'').slice(0,32);await setDoc(doc(db,'config','convite'),{token,em:Date.now()});S.ok=S.convite?.token?'Link trocado. O antigo não funciona mais.':'Link de convite criado.';render()}
+  else if(b.id==='b-cvcopia'){try{await navigator.clipboard.writeText(linkConvite());S.ok='Link copiado. É só colar no grupo.'}catch{$('#cv-link')?.select();S.ok='Selecionei o link: copie e cole no grupo.'}render()}
   else if(b.id==='b-plmeta'){const v=parseInt($('#pl-meta')?.value);if(!(v>=10)){S.erro='Coloque um número a partir de 10.';render();return}await setDoc(doc(db,'placar',String(ANO)),{metaMes:v},{merge:true});S.ok='Meta do mês salva.';render()}
   else if(b.id==='b-plauto'){await setDoc(doc(db,'placar',String(ANO)),{metaMes:deleteField()},{merge:true});S.ok='Meta do mês no automático.';render()}
   else if(d.mpessoa!==undefined){S.mPessoa=d.mpessoa||null;render()}
@@ -506,7 +619,7 @@ root.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b
   else if(b.id==='b-cancela'){S.novo=false;S.form=null;render()}
   else if(b.id==='b-volta'){S.form.rev=false;render();$('#novo-t')?.focus()}
   else if(b.id==='b-envia'){const F=S.form,c=campos(F),id=novoId();
-    const g=metaNova(c,{acompanhar:c.tipo==='etapas'||F.acomp!==false,vis:F.vis,leitores:F.vis==='algumas'?F.leitores:[]});
+    const g=metaNova(c,{acompanhar:c.tipo==='etapas'||F.acomp!==false,vis:F.vis,leitores:F.vis==='algumas'?F.leitores:[],...(F.modelo?{modelo:F.modelo}:{})});
     S.novo=false;S.form=null;S.aberta=id;S.ok=c.tipo==='etapas'?'Meta enviada. Agora escreva as etapas.':'Meta enviada.';render();
     const bt=writeBatch(db);bt.set(metaRef(id),g);bt.set(privRef(id),privNovo());await bt.commit()}
   else if(b.id==='b-importa'){const ms=S.pendente.metas||[],bt=writeBatch(db),base=Date.now();
@@ -584,6 +697,8 @@ function ligar(){
     subs.push(onSnapshot(query(collection(db,'arquivo'),where('para','array-contains',S.email)),sn=>{S._arqP=lista(sn);junta()},falha))}
   subs.push(onSnapshot(doc(db,'placar',String(ANO)),sn=>{S.placar=sn.exists()?sn.data():null;render()},e=>console.warn('placar',e)));
   subs.push(onSnapshot(doc(db,'pontos',uid+'_'+ANO),sn=>{S.pontos=sn.exists()?sn.data():null;render()},e=>console.warn('pontos',e)));
+  subs.push(onSnapshot(query(collection(db,'clube'),where('membros','array-contains',uid)),sn=>{S.clubes=lista(sn);render()},e=>console.warn('clubes',e)));
+  if(S.admin)subs.push(onSnapshot(doc(db,'config','convite'),sn=>{S.convite=sn.exists()?sn.data():null;render()},e=>console.warn('convite',e)));
   subs.push(onSnapshot(query(collection(db,'sugestoes'),where('dono','==',uid)),sn=>{S.minhasSug=lista(sn);render()},falha));
   subs.push(onSnapshot(query(collection(db,'pedidos'),where('dono','==',uid)),sn=>{S.meusPed=Object.fromEntries(sn.docs.map(d=>[d.id,{...d.data(),id:d.id}]));render()},falha));
   getDoc(doc(db,'pendentes',S.email)).then(s=>{S.pendente=s.exists()?s.data():null;render()}).catch(()=>{});
@@ -600,11 +715,14 @@ async function entrar(u){
   /* só a administradora consegue listar os convites: é assim que o app reconhece quem administra, sem e-mail no código */
   try{await getDocs(query(collection(db,'acesso'),limit(1)));S.admin=true}catch{S.admin=false}
   try{S.convidado=S.admin||(await getDoc(doc(db,'acesso',S.email))).exists()}catch{S.convidado=false}
+  if(!S.convidado){const tk=lerLS('oya-convite','');S.conviteRuim=false;
+    if(tk){try{await setDoc(doc(db,'acesso',S.email),{em:Date.now(),convite:tk});S.convidado=true;try{localStorage.removeItem('oya-convite')}catch{}}catch(e){S.conviteRuim=true}}}
   if(!S.convidado){S.fase='fora';render();return}
   try{const p=await getDoc(doc(db,'perfis',S.user.uid));S.perfil=p.exists()?p.data():null}catch{S.perfil=null}
   if(!S.perfil){S.fase='perfil';render();return}
   if(!S.perfil.eh){try{const eh=await hashEmail(S.email);await setDoc(doc(db,'perfis',S.user.uid),{eh},{merge:true});S.perfil.eh=eh}catch{}}
   S.fase='app';ligar();render();
 }
+{const c=new URLSearchParams(location.search).get('c');if(c&&/^[a-z0-9]{12,64}$/i.test(c)){gravaLS('oya-convite',c);history.replaceState(null,'',location.pathname)}}
 render();
 if(configurado)onAuthStateChanged(auth,entrar);
