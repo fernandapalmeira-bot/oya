@@ -596,7 +596,7 @@ root.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b
   else if(d.spver){S.vistos={...(S.vistos||{}),[d.spver]:true};render()}
   else if(d.clube){const k=d.clube;for(const g of S.minhas){const l=(g.livros||[]).find(x=>slugLivro(x.t)===k);if(l){S.tab='minhas';S.aberta=g.id;S._gvVolta=g.id;S.aba='estante';S.lvAberto=l.id;abrePapo(k);render();return}}}
   /* link de convite */
-  else if(b.id==='b-cvnovo'){if(S.convite?.token&&!confirmaTroca()){return}const token=(novoId()+novoId()).replace(/[^a-z0-9]/gi,'').slice(0,32);await setDoc(doc(db,'config','convite'),{token,em:Date.now()});S.ok=S.convite?.token?'Link trocado. O antigo não funciona mais.':'Link de convite criado.';render()}
+  else if(b.id==='b-cvnovo'){const tinha=!!S.convite?.token;if(tinha&&!confirmaTroca()){return}const token=(novoId()+novoId()).replace(/[^a-z0-9]/gi,'').slice(0,32);await setDoc(doc(db,'config','convite'),{token,em:Date.now()});S.ok=tinha?'Link trocado. O antigo não funciona mais.':'Link de convite criado.';render()}
   else if(b.id==='b-cvcopia'){try{await navigator.clipboard.writeText(linkConvite());S.ok='Link copiado. É só colar no grupo.'}catch{$('#cv-link')?.select();S.ok='Selecionei o link: copie e cole no grupo.'}render()}
   else if(b.id==='b-plmeta'){const v=parseInt($('#pl-meta')?.value);if(!(v>=10)){S.erro='Coloque um número a partir de 10.';render();return}await setDoc(doc(db,'placar',String(ANO)),{metaMes:v},{merge:true});S.ok='Meta do mês salva.';render()}
   else if(b.id==='b-plauto'){await setDoc(doc(db,'placar',String(ANO)),{metaMes:deleteField()},{merge:true});S.ok='Meta do mês no automático.';render()}
