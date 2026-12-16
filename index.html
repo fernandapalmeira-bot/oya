@@ -185,6 +185,25 @@ body.travado{overflow:hidden}
 .gaveta .dia[aria-pressed=true]{background:var(--cor)}.gaveta .dia.hj{border-color:color-mix(in srgb,var(--cor) 60%,var(--tinta))}
 @keyframes sobe{from{transform:translateY(24px);opacity:.4}}
 @keyframes esmaece{from{opacity:0}}
+
+/* mural e ano a ano */
+.av.mini{width:26px;height:26px;font-size:12px;flex:none}
+.chip-av{display:inline-flex;align-items:center;gap:6px;padding-left:5px}
+.faixa-pessoa{display:grid;gap:10px}
+.faixa-tiles{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(160px,46%);gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding:2px 2px 10px;margin:0 -2px}
+.faixa-tiles>.tile{scroll-snap-align:start}
+@media(min-width:760px){.faixa-tiles{grid-auto-flow:row;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));overflow:visible}}
+.mtile{min-height:160px}
+.cheer.tile-acao[aria-pressed=true]{background:var(--fita-c);border-color:var(--fita);color:var(--fita-t)}
+.anos-grupo{display:flex;gap:12px;overflow-x:auto;padding:12px 2px 2px}
+.ano-card{display:flex;align-items:center;gap:12px;background:var(--areia);border-radius:14px;padding:10px 16px 10px 10px;flex:none}
+.ano-y{font:800 22px var(--disp)}
+.ptile{min-height:0}
+.ptile .tile-abre{gap:8px}
+.ano-linha{display:flex;align-items:center;gap:10px;font-size:14px}
+.ano-linha b{font-variant-numeric:tabular-nums;width:3em}
+.ano-linha .pilha{margin:0;height:10px}
+.gaveta .gv-topo .tile-ico{font:700 13px var(--disp)}
 </style>
 </head>
 <body>

@@ -206,12 +206,14 @@ function vResumo(gs){if(!gs.length)return '';
   ${areas.length>1?`<div class="chips" role="group" aria-label="Filtrar por área"><button class="chip" data-filtro="" aria-pressed="${!S.filtro}">Todas</button>${areas.map(a=>`<button class="chip" data-filtro="${esc(a)}" aria-pressed="${S.filtro===a}" style="--cor:${corArea(a)}">${icoArea(a)} ${esc(a)}</button>`).join('')}</div>`:''}</div>`}
 /* gaveta: abre por cima, com abas */
 function vGaveta(){
-  if(S.tab!=='minhas')return '';
-  let tit='',corpo='',cor='var(--mar)',ico='';
-  if(S.novo){tit=S.form?.rev?'Confira antes de enviar':'Nova meta';corpo=S.form?.rev?vRevisa():vForm()}
+  let tit='',corpo='',cor='var(--mar)',ico='',icoBg='';
+  if(S.tab==='mural'&&S.aberta?.startsWith('m:')){const g=visiveis().find(x=>'m:'+x.id===S.aberta);if(!g)return '';tit=g.titulo;cor=corArea(g.area);ico=icoArea(g.area);corpo=vDetMural(g)}
+  else if(S.tab==='anos'&&S.aberta?.startsWith('p:')){const pp=pessoasAnos().find(x=>'p:'+x.key===S.aberta);if(!pp)return '';tit=pp.nome;cor=corDe(pp.nome);ico=esc(ini(pp.nome));icoBg=corDe(pp.nome);corpo=vDetPessoa(pp)}
+  else if(S.tab!=='minhas')return '';
+  else if(S.novo){tit=S.form?.rev?'Confira antes de enviar':'Nova meta';corpo=S.form?.rev?vRevisa():vForm()}
   else{const g=acha(S.aberta);if(!g)return '';tit=g.titulo;cor=corArea(g.area);ico=icoArea(g.area);corpo=vDet(g)}
   return `<div class="veu${S._gvAberta?'':' entra'}" data-fecha></div><section class="gaveta${S._gvAberta?'':' entra'}" role="dialog" aria-modal="true" aria-labelledby="gv-t" style="--cor:${cor}">
-    <div class="gv-topo"><span class="gv-puxa" aria-hidden="true"></span><div class="row" style="gap:10px;flex-wrap:nowrap">${ico?`<span class="tile-ico" aria-hidden="true">${ico}</span>`:''}<h2 id="gv-t" class="sp" style="margin:0;color:var(--tinta)">${esc(tit)}</h2><button class="leve" id="gv-x" data-fecha aria-label="Fechar">✕</button></div></div>
+    <div class="gv-topo"><span class="gv-puxa" aria-hidden="true"></span><div class="row" style="gap:10px;flex-wrap:nowrap">${ico?`<span class="tile-ico" aria-hidden="true"${icoBg?` style="background:${icoBg}"`:''}>${ico}</span>`:''}<h2 id="gv-t" class="sp" style="margin:0;color:var(--tinta)">${esc(tit)}</h2><button class="leve" id="gv-x" data-fecha aria-label="Fechar">✕</button></div></div>
     <div class="gv-corpo">${corpo}</div></section>`}
 function vDet(g){const id=g.id,t=tipoDe(g),usaCal=['uma','frequencia','deixar'].includes(t),ini=comecou(g);
   const aba=S.aba||(t==='etapas'?'plan':'acomp'),ns=(g.subtarefas||[]).length;
@@ -297,36 +299,58 @@ function vRevisa(){const f=S.form,c=campos(f),lin=(r,v)=>v?`<tr><td class="meta"
 /* ---------- mural ---------- */
 const nomeUid=u=>S.perfis[u]?.apelido||'Alguém';
 function visiveis(){const m=new Map();for(const g of [...S.grupo,...S.comigo])m.set(g.id,g);for(const g of S.minhas)if(g.vis!=='privada')m.set(g.id,g);return [...m.values()]}
+const apoiando=g=>(g.torcida||[]).includes(S.user.uid);
+function mTile(g,u){const st=STATUS[stDe(g)],eu=u===S.user.uid;
+  return `<article class="tile mtile" style="--cor:${corArea(g.area)}"><button class="tile-abre" data-abre="m:${esc(g.id)}" aria-haspopup="dialog">
+    <span class="tile-topo"><span class="tile-ico" aria-hidden="true">${icoArea(g.area)}</span><span class="tile-area">${esc(g.area)}</span>${g.vis==='algumas'?`<span class="tile-vis" title="${eu?'Algumas pessoas':'Pra poucos'}" aria-label="${eu?'Algumas pessoas':'Pra poucos'}">👀</span>`:''}</span>
+    <span class="tile-tit">${esc(g.titulo)}</span><span class="tile-pe"><span class="selo ${st[1]}">${st[0]}</span></span></button>
+    ${eu?'':`<button class="tile-acao cheer" data-apoia="${esc(g.id)}" aria-pressed="${apoiando(g)}">${apoiando(g)?'💛 Apoiando':'🤍 Apoiar'}</button>`}</article>`}
 function vMural(){
   const todas=visiveis(),gs=todas.filter(g=>anoDe(g)===S.ano);if(!gs.length)return vAnosChips(todas)+`<div class="card vazio"><p class="rot">Mural do grupo · ${S.ano}</p><p class="big">Nenhuma meta aberta ainda.</p><p class="meta">Quando alguém abrir uma meta pro grupo, ou escolher você pra ver, ela aparece aqui.</p></div>`;
   const por={};for(const g of gs)(por[g.dono]=por[g.dono]||[]).push(g);
-  const areas=[...new Set(gs.map(g=>g.area))];
-  return `<div class="stack">${vAnosChips(todas)}${areas.length>1?`<div class="legareas">${AREAS.filter(a=>areas.includes(a)).map(a=>`<span class="area" style="--cor:${corArea(a)}">${esc(a)}</span>`).join('')}</div>`:''}<div><div class="stack">
-    <p class="meta" style="margin:0">Aqui aparece só a situação de cada meta. O progresso e o calendário ficam só com a dona.</p>
-    ${Object.entries(por).sort(([a],[b])=>(b===S.user.uid)-(a===S.user.uid)).map(([u,ms])=>`<article class="card pessoa"><div class="row" style="margin-bottom:6px"><span class="av" style="background:${corDe(u)}">${esc(ini(nomeUid(u)))}</span><h3 class="sp">${esc(nomeUid(u))}${u===S.user.uid?' <span class="meta">(você)</span>':''}</h3><span class="meta">${ms.length} meta${ms.length>1?'s':''}</span></div>
-      ${ms.sort(porData).map(g=>{const k='m:'+g.id,ab=S.aberta===k,st=STATUS[stDe(g)];return `<div class="gl goal" style="--cor:${corArea(g.area)}"><button class="top" data-abre="${esc(k)}" aria-expanded="${ab}" style="padding:8px 4px"><span class="row"><strong class="sp">${esc(g.titulo)}</strong>${g.vis==='algumas'?`<span class="selo s-parte">${u===S.user.uid?'Algumas pessoas':'Pra poucos'}</span>`:''}<span class="selo ${st[1]}">${st[0]}</span></span>
-        <span class="meta"><span class="area">${esc(g.area)}</span></span></button>
-        <div class="row" style="padding:0 4px 8px">${u===S.user.uid?'':`<button class="cheer" data-apoia="${esc(g.id)}" aria-pressed="${(g.torcida||[]).includes(S.user.uid)}" style="min-height:38px;padding:6px 14px">${(g.torcida||[]).includes(S.user.uid)?'Você está apoiando':'Apoiar'}</button>`}</div>${ab?`<div style="padding:0 4px 12px">${g.porque?`<p class="meta" style="margin:0 0 4px">${esc(g.porque)}</p>`:''}<p class="meta" style="margin:0">Incluída em ${esc(quando(g.criada))}${g.ajustada?` · ajustada em ${esc(quando(g.ajustada))}`:''}</p>${vHist(g)}</div>`:''}</div>`}).join('')}</article>`).join('')}
-  </div></div></div>`}
+  const pessoas=Object.entries(por).sort(([a],[b])=>(b===S.user.uid)-(a===S.user.uid));
+  const sel=S.mPessoa&&por[S.mPessoa]?S.mPessoa:null;
+  return `<div class="stack">${vAnosChips(todas)}
+    <div class="resumo"><div class="row" style="gap:8px"><strong class="sp">Mural ${S.ano}</strong><span class="meta">${pessoas.length} pessoa${pessoas.length>1?'s':''} · ${gs.length} meta${gs.length>1?'s':''}</span></div>${pilha(gs)}
+    ${pessoas.length>1?`<div class="chips" role="group" aria-label="Ver de quem"><button class="chip" data-mpessoa="" aria-pressed="${!sel}">Todo mundo</button>${pessoas.map(([u])=>`<button class="chip chip-av" data-mpessoa="${esc(u)}" aria-pressed="${sel===u}"><span class="av mini" style="background:${corDe(u)}">${esc(ini(nomeUid(u)))}</span>${esc(nomeUid(u))}${u===S.user.uid?' (você)':''}</button>`).join('')}</div>`:''}
+    <p class="meta" style="margin:10px 0 0">Aqui aparece só a situação de cada meta. O progresso, o calendário e o planejamento ficam só com a dona. Toque num bloco pra ver os detalhes.</p></div>
+    ${pessoas.filter(([u])=>!sel||u===sel).map(([u,ms])=>`<section class="faixa-pessoa"><div class="row" style="gap:10px"><span class="av" style="background:${corDe(u)}">${esc(ini(nomeUid(u)))}</span><h3 class="sp" style="margin:0">${esc(nomeUid(u))}${u===S.user.uid?' <span class="meta">(você)</span>':''}</h3><span class="meta">${ms.length} meta${ms.length>1?'s':''}</span></div>
+      <div class="faixa-tiles">${ms.sort(porData).map(g=>mTile(g,u)).join('')}</div></section>`).join('')}</div>`}
+function vDetMural(g){const st=STATUS[stDe(g)],eu=g.dono===S.user.uid;
+  return `<div class="det"><section style="padding-top:12px"><div class="row" style="gap:10px"><span class="av" style="background:${corDe(g.dono)}">${esc(ini(nomeUid(g.dono)))}</span><span class="sp"><strong>${esc(nomeUid(g.dono))}</strong>${eu?' <span class="meta">(você)</span>':''}</span><span class="selo ${st[1]}">${st[0]}</span></div>
+    <p class="meta" style="margin:12px 0 0">${esc(icoArea(g.area))} ${esc(g.area)} · ${esc(resumoTipo(g))}</p>${g.porque?`<p style="margin:8px 0 0">${esc(g.porque)}</p>`:''}
+    <p class="meta" style="margin:8px 0 0">Incluída em ${esc(quando(g.criada))}${g.ajustada?` · ajustada em ${esc(quando(g.ajustada))}`:''}</p>${vHist(g)}</section>
+    ${eu?`<section><p class="meta" style="margin:0">Pra mexer nessa meta, abra em “Minhas metas”.</p></section>`:`<section><button class="cheer" data-apoia="${esc(g.id)}" aria-pressed="${apoiando(g)}">${apoiando(g)?'💛 Você está apoiando':'🤍 Apoiar essa meta'}</button><p class="meta" style="margin:8px 0 0">Só ${esc(nomeUid(g.dono))} vê quem apoiou. Ninguém vê contagem.</p></section>`}</div>`}
 
 /* ---------- ano a ano ---------- */
 const SEG=[['cumprida','var(--folha)','atingida'],['parte','var(--sol)','parcialmente atingida'],['andamento','var(--mar)','em andamento'],['nao_iniciada','var(--funda)','não iniciada'],['nao','var(--fita)','não atingida']];
 const conta=(ms,k)=>ms.filter(g=>stDe(g)===k).length;
-const pilha=ms=>`<div class="pilha" role="img" aria-label="${SEG.map(([k,,t])=>conta(ms,k)+' '+t).join(', ')}">${SEG.map(([k,c])=>conta(ms,k)?`<i style="flex:${conta(ms,k)};background:${c}"></i>`:'').join('')}</div>`;
+const pilha=ms=>`<div class="pilha" style="margin-top:8px" role="img" aria-label="${SEG.map(([k,,t])=>conta(ms,k)+' '+t).join(', ')}">${SEG.map(([k,c])=>conta(ms,k)?`<i style="flex:${conta(ms,k)};background:${c}"></i>`:'').join('')}</div>`;
 const resumo=ms=>`${conta(ms,'cumprida')} de ${ms.length} atingida${conta(ms,'cumprida')!==1?'s':''}${conta(ms,'parte')?` · ${conta(ms,'parte')} em parte`:''}`;
-function vAnos(){
-  const P={},add=(key,nome,ano,ms)=>{if(!ms.length)return;const p=P[key]=P[key]||{nome,anos:{}};p.anos[ano]=(p.anos[ano]||[]).concat(ms)};
+/* anel de atingidas: meia parcial conta meio */
+const anelAno=(ms,cor)=>svgAnel({f:ms.length?(conta(ms,'cumprida')+conta(ms,'parte')/2)/ms.length:0,txt:`${conta(ms,'cumprida')}/${ms.length}`,sub:'atingidas'}).replace('class="anel"',`class="anel" style="--cor:${cor||'var(--folha)'}"`);
+function pessoasAnos(){
+  const P={},add=(key,nome,ano,ms)=>{if(!ms.length)return;const p=P[key]=P[key]||{key,nome,anos:{}};p.anos[ano]=(p.anos[ano]||[]).concat(ms)};
   const chave=(u,p)=>p?.eh?'e:'+p.eh:'u:'+u;const meuKey=chave(S.user.uid,S.perfil);
   const porAno=ms=>{const o={};for(const g of ms)(o[anoDe(g)]=o[anoDe(g)]||[]).push(g);return o};
   for(const [y,ms] of Object.entries(porAno(S.minhas)))add(meuKey,S.perfil?.apelido||'Você',y,ms);
   const outros={};for(const g of visiveis())if(g.dono!==S.user.uid)(outros[g.dono]=outros[g.dono]||[]).push(g);
   for(const [u,ms] of Object.entries(outros))for(const [y,gy] of Object.entries(porAno(ms)))add(chave(u,S.perfis[u]),nomeUid(u),y,gy);
-  for(const a of S.arquivo)add(a.eh?'e:'+a.eh:'n:'+a.nome,a.nome,a.ano,(a.metas||[]).map((g,i)=>({...g,arq:a.id,i})));
-  const ps=Object.values(P);if(!ps.length)return `<div class="card vazio"><p class="rot">Ano a ano</p><p class="big">O comparativo aparece aqui.</p></div>`;
+  for(const a of S.arquivo)add(a.eh?'e:'+a.eh:'n:'+a.nome,a.nome,a.ano,(a.metas||[]).map((g,i)=>({...g,status:a.estados?.[i]||g.status,ano:+a.ano,antecipada:1,arq:a.id,i,podeMudar:S.admin||(a.para||[]).includes(S.email)})));
+  const ps=Object.values(P);ps.forEach(p=>{if(p.key===meuKey)p.eu=true});
+  return ps.sort((a,b)=>(b.eu?1:0)-(a.eu?1:0)||a.nome.localeCompare(b.nome,'pt'))}
+function vAnos(){
+  const ps=pessoasAnos();if(!ps.length)return `<div class="card vazio"><p class="rot">Ano a ano</p><p class="big">O comparativo aparece aqui.</p></div>`;
   const anos=[...new Set(ps.flatMap(p=>Object.keys(p.anos)))].sort();
-  return `<div class="stack"><div class="card"><h2>O grupo ano a ano</h2>${anos.map(y=>{const ms=ps.flatMap(p=>p.anos[y]||[]);return `<div class="ano"><strong>${y}</strong>${pilha(ms)}<span class="meta">${resumo(ms)}</span></div>`}).join('')}
-    <div class="leg">${SEG.map(([,c,t])=>`<span><i style="background:${c}"></i>${t}</span>`).join('')}</div><p class="meta" style="margin:10px 0 0">Entram as suas metas e as que o pessoal abriu pra você.</p></div>
-    ${ps.map(p=>`<article class="card"><div class="row"><span class="av" style="background:${corDe(p.nome)}">${esc(ini(p.nome))}</span><h3 class="sp">${esc(p.nome)}</h3></div>${Object.keys(p.anos).sort().map(y=>`<div class="ano"><strong>${y}</strong>${pilha(p.anos[y])}<span class="meta">${resumo(p.anos[y])}</span></div><details><summary>Ver as metas de ${y}</summary><ul class="ck">${p.anos[y].map(g=>`<li class="row"><span class="sp">${esc(g.titulo)}${g.arq&&g.porque?`<br><span class="meta">${esc(g.porque)}</span>`:""}</span>${g.arq&&S.admin?`<select data-arq="${esc(g.arq)}|${g.i}" aria-label="Situação" style="width:auto;min-height:40px;padding:6px 10px">${Object.entries(STATUS).map(([k,v])=>`<option value="${k}"${(g.status||'andamento')===k?' selected':''}>${v[0].replace(/^[✓✕] /,'')}</option>`).join('')}</select>`:`<span class="selo ${STATUS[stDe(g)][1]}">${STATUS[stDe(g)][0]}</span>`}</li>`).join('')}</ul></details>`).join('')}</article>`).join('')}</div>`}
+  return `<div class="stack"><div class="resumo"><strong>O grupo ano a ano</strong>
+    <div class="anos-grupo">${anos.map(y=>{const ms=ps.flatMap(p=>p.anos[y]||[]),n=ps.filter(p=>p.anos[y]).length;return `<div class="ano-card">${anelAno(ms)}<div><strong class="ano-y">${y}</strong><br><span class="meta">${n} pessoa${n>1?'s':''} · ${ms.length} metas</span><br><span class="meta">${resumo(ms)}</span></div></div>`}).join('')}</div>
+    <div class="leg" style="margin-top:12px">${SEG.map(([,c,t])=>`<span><i style="background:${c}"></i>${t}</span>`).join('')}</div><p class="meta" style="margin:8px 0 0">Entram as suas metas e as que o pessoal abriu pra você. Toque numa pessoa pra ver as metas de cada ano.</p></div>
+    <div class="tiles">${ps.map(p=>`<article class="tile ptile" style="--cor:color-mix(in srgb,${corDe(p.nome)} 70%,var(--cartao))"><button class="tile-abre" data-abre="p:${esc(p.key)}" aria-haspopup="dialog">
+      <span class="tile-topo"><span class="av mini" style="background:${corDe(p.nome)}">${esc(ini(p.nome))}</span><span class="tile-area" style="color:var(--tinta);font-size:15px">${esc(p.nome)}${p.eu?' <span class="meta">(você)</span>':''}</span></span>
+      ${Object.keys(p.anos).sort().map(y=>`<span class="ano-linha"><b>${y}</b><span class="sp">${pilha(p.anos[y]).replace('style="margin-top:8px" ','')}</span><span class="meta">${conta(p.anos[y],'cumprida')}/${p.anos[y].length}</span></span>`).join('')}</button></article>`).join('')}</div></div>`}
+function vDetPessoa(p){
+  return `<div class="det">${Object.keys(p.anos).sort().reverse().map(y=>{const ms=p.anos[y];return `<section><div class="row" style="gap:12px">${anelAno(ms)}<div class="sp"><h3 style="margin:0">${y}</h3><span class="meta">${resumo(ms)}</span></div></div>
+    <ul class="ck">${ms.map(g=>`<li class="row" style="gap:8px"><span class="tile-ico" aria-hidden="true" style="width:26px;height:26px;font-size:14px;background:${g.area?corArea(g.area):'var(--funda)'}">${g.area?icoArea(g.area):'•'}</span><span class="sp">${esc(g.titulo)}${g.arq&&g.porque?`<br><span class="meta">${esc(g.porque)}</span>`:''}</span>${g.arq&&g.podeMudar?`<select data-arq="${esc(g.arq)}|${g.i}" aria-label="Situação de ${esc(g.titulo)}" style="width:auto;min-height:40px;padding:6px 10px">${Object.entries(STATUS).map(([k,v])=>`<option value="${k}"${(g.status||'nao_iniciada')===k?' selected':''}>${v[0].replace(/^[✓✕] /,'')}</option>`).join('')}</select>`:`<span class="selo ${STATUS[stDe(g)][1]}">${STATUS[stDe(g)][0]}</span>`}</li>`).join('')}</ul></section>`}).join('')}</div>`}
 
 /* ---------- administração ---------- */
 const pedAbertos=()=>S.pedidos.filter(p=>p.estado!=='recusado'&&p.acao==='apagar').sort((a,b)=>(a.em||0)-(b.em||0));
@@ -391,7 +415,7 @@ root.addEventListener('change',e=>{const t=e.target;
   if(t.dataset.pg)salvaMeta(t.dataset.pg,{progresso:+t.value});else if(t.dataset.st)salvaMeta(t.dataset.st,{status:t.value});
   else if(t.dataset.subf){const [k,s]=par(t.dataset.subf),g=acha(k);if(g)salvaMeta(k,{subtarefas:(g.subtarefas||[]).map(x=>x.id===s?{...x,f:t.checked}:x)})}
   else if(t.dataset.subt){const [k,s]=par(t.dataset.subt),g=acha(k),v=t.value.trim().slice(0,140);if(g&&v)salvaMeta(k,{subtarefas:(g.subtarefas||[]).map(x=>x.id===s?{...x,t:v}:x)})}
-  else if(t.dataset.arq){const [id,i]=t.dataset.arq.split('|'),a=S.arquivo.find(x=>x.id===id);if(!a)return;const metas=(a.metas||[]).map((g,j)=>j===+i?{...g,status:t.value}:g);a.metas=metas;render();updateDoc(doc(db,'arquivo',id),{metas}).catch(falha)}});
+  else if(t.dataset.arq){const [id,i]=t.dataset.arq.split('|'),a=S.arquivo.find(x=>x.id===id);if(!a||!STATUS[t.value])return;a.estados={...(a.estados||{}),[i]:t.value};render();updateDoc(doc(db,'arquivo',id),{['estados.'+i]:t.value}).catch(falha)}});
 root.addEventListener('keydown',e=>{const t=e.target;if(e.key!=='Enter')return;
   if(t.id?.startsWith('ck-')){e.preventDefault();root.querySelector(`[data-ck="${CSS.escape(t.id.slice(3))}"]`)?.click()}
   else if(t.id?.startsWith('dn-')){e.preventDefault();root.querySelector(`[data-nota^="${CSS.escape(t.id.slice(3))}|"]`)?.click()}
@@ -417,7 +441,8 @@ root.addEventListener('click',e=>{if(e.target.closest('[data-fecha]')){e.stopImm
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&root.querySelector('.gaveta')){e.preventDefault();fechaGaveta()}});
 root.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
   try{
-  if(d.tab){S.tab=d.tab;render()}
+  if(d.tab){S.tab=d.tab;S.aberta=null;S.novo=false;S.ped=null;S.aba=null;render()}
+  else if(d.mpessoa!==undefined){S.mPessoa=d.mpessoa||null;render()}
   else if(d.acomp){const [k,v]=d.acomp.split('|');salvaMeta(k,{acompanhar:v==='1'})}
   else if(d.apoia){const g=visiveis().find(x=>x.id===d.apoia);if(!g)return;const eu=S.user.uid,tem=(g.torcida||[]).includes(eu);g.torcida=tem?(g.torcida||[]).filter(x=>x!==eu):[...(g.torcida||[]),eu];render();await updateDoc(metaRef(g.id),{torcida:tem?arrayRemove(eu):arrayUnion(eu)})}
   else if(d.ano){S.ano=+d.ano;S.aberta=null;S.novo=false;render()}
