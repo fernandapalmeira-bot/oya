@@ -110,7 +110,7 @@ function render(){
   if(fid){const el=document.getElementById(fid);if(el){el.focus();try{if(ss!=null)el.setSelectionRange(ss,se)}catch{}}}
 }
 function vTopo(){
-  const tabs=S.fase==='app'?[['minhas','Minhas metas'],['mural','Mural do grupo'],['anos','Ano a ano'],...(S.admin?[['adm','Administração'+((pedAbertos().length+S.sugs.filter(x=>!x.lida).length)?` (${pedAbertos().length+S.sugs.filter(x=>!x.lida).length})`:'')]]:[])]:[];
+  const tabs=S.fase==='app'?[['minhas','Minhas metas'],['mural','Mural do grupo'],['vento','Vento do grupo'],['anos','Ano a ano'],...(S.admin?[['adm','Administração'+((pedAbertos().length+S.sugs.filter(x=>!x.lida).length)?` (${pedAbertos().length+S.sugs.filter(x=>!x.lida).length})`:'')]]:[])]:[];
   return `<div class="fitas" aria-hidden="true"><i style="flex:3;background:var(--mar)"></i><i style="flex:1.4;background:var(--borda)"></i><i style="flex:2;background:var(--dende)"></i><i style="flex:1;background:var(--sol)"></i><i style="flex:2.4;background:var(--folha)"></i></div>
   <header data-ano="${S.ano}"><div class="row"><p class="rot sp" style="margin:0">Nossa tradição</p>${S.user?`<span class="meta">${esc(S.perfil?.apelido||S.email)}</span><button class="leve" id="b-sair" style="min-height:32px">Sair</button>`:''}</div>
   <h1 style="margin-top:6px">Oyá</h1><p class="rot" style="margin:4px 0 0;color:var(--suave)">Metas de ano novo</p><p class="lead">As metas do ano de cada um, pra acompanhar no seu ritmo, sem cobrança. Em dezembro, a gente confere junto o que cada um viveu e compara com os anos anteriores.</p>
@@ -122,7 +122,7 @@ function vCorpo(){
   if(S.fase==='verificar')return `<div class="card stack login"><p class="rot">Quase lá</p><h2 style="margin:0">Confirme seu e-mail</h2><p style="margin:0">Mandamos um link pra <strong>${esc(S.email)}</strong>. Abra o e-mail, toque no link e depois volte aqui.</p><div class="row"><button class="pri" id="b-jaconf">Já confirmei</button><button class="leve" id="b-reenv">Mandar de novo</button></div></div>`;
   if(S.fase==='fora')return `<div class="card stack login"><p class="rot">Ainda não</p><h2 style="margin:0">Seu e-mail ainda não foi convidado</h2><p style="margin:0">Você entrou como <strong>${esc(S.email)}</strong>. Peça pra quem organiza adicionar esse e-mail e depois toque em “Tentar de novo”.</p><div class="row"><button class="pri" id="b-denovo">Tentar de novo</button></div></div>`;
   if(S.fase==='perfil')return `<form class="card stack login" id="f-perfil"><p class="rot">Boas-vindas</p><h2 style="margin:0">Como você quer aparecer no app?</h2><div><label for="pf-a">Nome ou apelido</label><input id="pf-a" maxlength="40" required value="${esc(S.user?.displayName?.split(' ')[0]||'')}"></div><button class="pri" type="submit">Continuar</button></form>`;
-  if(S.tab==='mural')return vMural();if(S.tab==='anos')return vAnos();if(S.tab==='adm'&&S.admin)return vAdm();return vMinhas();
+  if(S.tab==='vento')return vVento();if(S.tab==='mural')return vMural();if(S.tab==='anos')return vAnos();if(S.tab==='adm'&&S.admin)return vAdm();return vMinhas();
 }
 function vLogin(){const L=S.login,criar=L.modo==='criar';
   return `<div class="card stack login"><div><p class="rot">Entrar</p><h2 style="margin:0">Entre pra ver e anotar suas metas</h2><p class="meta" style="margin:6px 0 0">Use a conta Google ou o e-mail que você passou pra quem organiza.</p></div>
@@ -318,7 +318,15 @@ async function ganha(key,pts){
   bt.set(doc(db,'placar',String(ANO)),{total:increment(pts),meses:{[m]:increment(pts)}},{merge:true});
   try{await bt.commit()}catch(e){console.warn('pontos',e)}}
 function vPlacarMini(){const t=S.placar?.total||0,n=nivel(t);
-  return `<button class="placar-mini" data-tab="mural"><span class="placar-ico" aria-hidden="true">${n.ico}</span><span class="sp"><strong>${n.nome}</strong> · ${t} ponto${t!==1?'s':''} juntos</span><span class="meta">você: ${S.pontos?.total||0} ›</span></button>`}
+  return `<button class="placar-mini" data-tab="vento"><span class="placar-ico" aria-hidden="true">${n.ico}</span><span class="sp"><strong>${n.nome}</strong> · ${t} ponto${t!==1?'s':''} juntos</span><span class="meta">ver o jogo ›</span></button>`}
+function vVento(){const L=niveis(),t=S.placar?.total||0,ms=Object.entries(S.placar?.meses||{}).sort(([a],[b])=>a.localeCompare(b)),mx=Math.max(1,...ms.map(([,v])=>v),metaDoMes());
+  return `<div class="stack"><div class="card stack"><div><p class="rot">O que é isso</p><h2 style="margin:0 0 6px">Um jogo em que todo mundo joga junto</h2>
+    <p style="margin:0">Cada passo que alguém dá nas próprias metas sopra o vento do grupo. Marcar um dia, concluir uma subtarefa, apoiar um amigo: tudo vira ponto pro mesmo placar. A ideia é ver o vento crescer junto ao longo do ano, de brisa a tempestade.</p></div>
+    <ul class="passos" style="margin:0"><li><strong>Ninguém joga contra ninguém.</strong> Não tem ranking, e o placar não guarda de quem veio cada ponto.</li><li><strong>Sem cobrança.</strong> Pontos nunca se perdem, não tem sequência de dias pra quebrar, e dia em branco não tira nada.</li><li><strong>Metas “Só eu” também contam</strong>, sem dizer de quem.</li><li>Você vê só quanto <strong>você</strong> ajudou.</li></ul></div>
+    ${vPlacar()}
+    <div class="card"><h2>Como o grupo ganha pontos</h2><table class="tbl"><tbody>${PTS.map(([a,p])=>`<tr><td>${a}</td><td style="text-align:right;white-space:nowrap"><strong>+${p}</strong></td></tr>`).join('')}</tbody></table><p class="meta" style="margin:8px 0 0">Cada coisa conta uma vez só: desmarcar e marcar de novo o mesmo dia não soma outra vez.</p></div>
+    <div class="card"><h2>Os ventos</h2><ul class="ck niveis">${L.map(x=>`<li class="row${t>=x.min?' on':''}"><span class="placar-ico">${x.ico}</span><strong class="sp">${x.nome}</strong><span class="meta">${x.min?`a partir de ${x.min} pontos`:'começo'}${t>=x.min?' · ✓':''}</span></li>`).join('')}</ul><p class="meta" style="margin:8px 0 0">Os níveis e a meta do mês crescem conforme mais gente entra no app (${pessoasNoApp()} pessoas agora).</p></div>
+    ${ms.length?`<div class="card"><h2>Mês a mês</h2>${ms.map(([m,v])=>`<div class="ano-linha" style="margin:8px 0"><b>${esc(nomeMes(m).slice(0,3))}</b><div class="placar-bar sp" style="margin:0"><i style="width:${Math.round(v/mx*100)}%"></i></div><span class="meta" style="min-width:5.5em;text-align:right">${v} ponto${v!==1?'s':''}</span></div>`).join('')}</div>`:''}</div>`}
 function vPlacar(){const t=S.placar?.total||0,n=nivel(t),m=mesAgora(),nm=S.placar?.meses?.[m]||0,meta=metaDoMes();
   const pct=n.prox?Math.round((t-n.min)/(n.prox.min-n.min)*100):100,bateu=nm>=meta;
   return `<div class="placar"><div class="row" style="gap:12px;flex-wrap:nowrap"><span class="placar-ico grande" aria-hidden="true">${n.ico}</span><div class="sp"><p class="rot" style="margin:0">Vento do grupo · ${ANO}</p><strong class="placar-n">${n.nome}</strong> <span class="meta">${t} ponto${t!==1?'s':''} juntos</span></div></div>
@@ -327,8 +335,8 @@ function vPlacar(){const t=S.placar?.total||0,n=nivel(t),m=mesAgora(),nm=S.placa
     <p class="meta" style="margin:6px 0 0">${n.prox?`Faltam ${n.prox.min-t} pontos pro grupo virar <strong>${n.prox.nome}</strong> ${n.prox.ico}`:'O grupo chegou na tempestade! 🎉'}</p>
     <div class="placar-mes">${svgAnel({f:Math.min(1,nm/meta),txt:String(nm),sub:`de ${meta}`}).replace('class="anel"','class="anel" style="--cor:var(--dende)"')}<div>${bateu?`<strong>🎉 Batemos a meta de ${nomeMes(m).toLowerCase()}!</strong><br><span class="meta">${nm} pontos juntos, e contando.</span>`:`<strong>Meta de ${nomeMes(m).toLowerCase()}</strong><br><span class="meta">${nm} de ${meta} pontos juntos</span>`}</div></div>
     <p class="meta" style="margin:10px 0 0">Você ajudou com <strong>${S.pontos?.total||0}</strong> ponto${(S.pontos?.total||0)!==1?'s':''} este ano. Só você vê esse número: o placar não mostra de quem vem cada ponto.</p>
-    <details style="margin-top:8px"><summary>Como o grupo ganha pontos</summary><table class="tbl" style="margin-top:6px"><tbody>${PTS.map(([a,p])=>`<tr><td>${a}</td><td style="text-align:right;white-space:nowrap"><strong>+${p}</strong></td></tr>`).join('')}</tbody></table>
-    <p class="meta" style="margin:8px 0 0">Pontos nunca se perdem. Não tem sequência pra quebrar, e dia em branco não tira nada. Metas “Só eu” também contam, sem dizer de quem.</p></details>
+    ${S.tab==='vento'?'':`<details style="margin-top:8px"><summary>Como o grupo ganha pontos</summary><table class="tbl" style="margin-top:6px"><tbody>${PTS.map(([a,p])=>`<tr><td>${a}</td><td style="text-align:right;white-space:nowrap"><strong>+${p}</strong></td></tr>`).join('')}</tbody></table>
+    <p class="meta" style="margin:8px 0 0">Pontos nunca se perdem. Não tem sequência pra quebrar, e dia em branco não tira nada. Metas “Só eu” também contam, sem dizer de quem.</p></details>`}
     ${S.admin?`<div class="row" style="margin-top:10px"><label for="pl-meta" style="margin:0">Meta do mês</label><input id="pl-meta" type="number" min="10" max="100000" value="${meta}" style="width:110px"><button class="leve" id="b-plmeta">Salvar</button>${S.placar?.metaMes?'<button class="leve" id="b-plauto">Voltar ao automático</button>':''}</div><p class="meta" style="margin:4px 0 0">Automático: 8 pontos por pessoa no app (${8*pessoasNoApp()} agora). Os níveis também crescem com o grupo.</p>`:''}</div>`}
 
 /* ---------- mural ---------- */
@@ -341,11 +349,11 @@ function mTile(g,u){const st=STATUS[stDe(g)],eu=u===S.user.uid;
     <span class="tile-tit">${esc(g.titulo)}</span><span class="tile-pe"><span class="selo ${st[1]}">${st[0]}</span></span></button>
     ${eu?'':`<button class="tile-acao cheer" data-apoia="${esc(g.id)}" aria-pressed="${apoiando(g)}">${apoiando(g)?'💛 Apoiando':'🤍 Apoiar'}</button>`}</article>`}
 function vMural(){
-  const todas=visiveis(),gs=todas.filter(g=>anoDe(g)===S.ano);if(!gs.length)return vAnosChips(todas)+`<div class="card vazio"><p class="rot">Mural do grupo · ${S.ano}</p><p class="big">Nenhuma meta aberta ainda.</p><p class="meta">Quando alguém abrir uma meta pro grupo, ou escolher você pra ver, ela aparece aqui.</p></div>`+(S.ano===ANO?'<div style="height:16px"></div>'+vPlacar():'');
+  const todas=visiveis(),gs=todas.filter(g=>anoDe(g)===S.ano);if(!gs.length)return vAnosChips(todas)+`<div class="card vazio"><p class="rot">Mural do grupo · ${S.ano}</p><p class="big">Nenhuma meta aberta ainda.</p><p class="meta">Quando alguém abrir uma meta pro grupo, ou escolher você pra ver, ela aparece aqui.</p></div>`+(S.ano===ANO?'<div style="height:16px"></div>'+vPlacarMini():'');
   const por={};for(const g of gs)(por[g.dono]=por[g.dono]||[]).push(g);
   const pessoas=Object.entries(por).sort(([a],[b])=>(b===S.user.uid)-(a===S.user.uid));
   const sel=S.mPessoa&&por[S.mPessoa]?S.mPessoa:null;
-  return `<div class="stack">${vAnosChips(todas)}${S.ano===ANO?vPlacar():''}
+  return `<div class="stack">${vAnosChips(todas)}${S.ano===ANO?vPlacarMini():''}
     <div class="resumo"><div class="row" style="gap:8px"><strong class="sp">Mural ${S.ano}</strong><span class="meta">${pessoas.length} pessoa${pessoas.length>1?'s':''} · ${gs.length} meta${gs.length>1?'s':''}</span></div>${pilha(gs)}
     ${pessoas.length>1?`<div class="chips" role="group" aria-label="Ver de quem"><button class="chip" data-mpessoa="" aria-pressed="${!sel}">Todo mundo</button>${pessoas.map(([u])=>`<button class="chip chip-av" data-mpessoa="${esc(u)}" aria-pressed="${sel===u}"><span class="av mini" style="background:${corDe(u)}">${esc(ini(nomeUid(u)))}</span>${esc(nomeUid(u))}${u===S.user.uid?' (você)':''}</button>`).join('')}</div>`:''}
     <p class="meta" style="margin:10px 0 0">Aqui aparece só a situação de cada meta. O progresso, o calendário e o planejamento ficam só com a dona. Toque num bloco pra ver os detalhes.</p></div>
